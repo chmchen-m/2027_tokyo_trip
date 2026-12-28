@@ -56,8 +56,34 @@
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
-    .bottom-nav-safe {
-      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    /* 底部懸浮膠囊導覽列樣式與安全距離 */
+    .floating-nav-wrap {
+      bottom: max(0.875rem, calc(env(safe-area-inset-bottom) + 0.35rem));
+    }
+    .floating-nav-pill {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow:
+        0 12px 34px -8px rgba(100, 145, 180, 0.24),
+        0 3px 10px -2px rgba(100, 145, 180, 0.12);
+    }
+    .floating-tab svg {
+      stroke-width: 1.75;
+    }
+    .floating-tab.is-active svg {
+      stroke-width: 2.25;
+    }
+    /* 出發倒數卡片（呼應初雪霧藍極簡風格） */
+    .countdown-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(224, 242, 254, 0.95);
+      box-shadow: 0 10px 28px -10px rgba(95, 150, 179, 0.22);
+    }
+    .countdown-value {
+      color: #5f96b3;
+      font-variant-numeric: tabular-nums;
     }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
@@ -102,33 +128,25 @@
           </button>
         </div>
       </div>
-
-      <!-- 電腦版主導覽分頁 -->
-      <nav class="hidden md:flex items-center gap-1.5 mt-3 pt-2.5 border-t border-sky-100/90" aria-label="主導覽">
-        <button type="button" data-tab="itinerary" class="desktop-tab"></button>
-        <button type="button" data-tab="packing" class="desktop-tab"></button>
-        <button type="button" data-tab="expenses" class="desktop-tab"></button>
-        <button type="button" data-tab="spots" class="desktop-tab"></button>
-        <button type="button" data-tab="links" class="desktop-tab"></button>
-        <button type="button" data-tab="contacts" class="desktop-tab"></button>
-      </nav>
     </div>
   </header>
 
-  <!-- 主要內容區 -->
-  <main id="app-content" class="flex-1 max-w-4xl w-full mx-auto px-3.5 sm:px-4 pt-4 pb-24 md:pb-12"></main>
+  <!-- 主要內容區（預留底部懸浮導覽高度） -->
+  <main id="app-content" class="flex-1 max-w-4xl w-full mx-auto px-3.5 sm:px-4 pt-4 pb-28"></main>
 
-  <!-- 手機版底部固定導覽列 -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-sky-100 z-30 bottom-nav-safe shadow-[0_-4px_20px_rgba(14,165,233,0.06)]" aria-label="手機主導覽">
-    <div class="grid grid-cols-6 h-14">
-      <button type="button" data-tab="itinerary" class="mobile-tab"></button>
-      <button type="button" data-tab="packing" class="mobile-tab"></button>
-      <button type="button" data-tab="expenses" class="mobile-tab"></button>
-      <button type="button" data-tab="spots" class="mobile-tab"></button>
-      <button type="button" data-tab="links" class="mobile-tab"></button>
-      <button type="button" data-tab="contacts" class="mobile-tab"></button>
-    </div>
-  </nav>
+  <!-- 底部懸浮膠囊導覽列（手機與電腦版共用） -->
+  <div class="fixed inset-x-0 z-30 flex justify-center px-3 sm:px-4 pointer-events-none floating-nav-wrap">
+    <nav class="pointer-events-auto w-full max-w-md sm:max-w-lg rounded-full floating-nav-pill px-1.5 sm:px-3 py-1.5" aria-label="主導覽">
+      <div class="grid grid-cols-6 items-center">
+        <button type="button" data-tab="itinerary" class="floating-tab"></button>
+        <button type="button" data-tab="packing" class="floating-tab"></button>
+        <button type="button" data-tab="expenses" class="floating-tab"></button>
+        <button type="button" data-tab="spots" class="floating-tab"></button>
+        <button type="button" data-tab="links" class="floating-tab"></button>
+        <button type="button" data-tab="contacts" class="floating-tab"></button>
+      </div>
+    </nav>
+  </div>
 
   <!-- 通用 Modal 視窗 -->
   <div id="modal-backdrop" class="fixed inset-0 bg-sky-950/25 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="handleBackdropClick(event)">
@@ -304,8 +322,8 @@
     // =========================================================================
     // 2. 常數設定與安全儲存工具
     // =========================================================================
-    const DATA_VERSION = 'v11';
-    const STORAGE_KEY = 'tokyo_ski_2027_state_v11';
+    const DATA_VERSION = 'v12';
+    const STORAGE_KEY = 'tokyo_ski_2027_state_v12';
     const CHECKS_KEY = 'tokyo_ski_2027_packing_checks_v1';
     const WEATHER_KEY = 'tokyo_ski_2027_weather_cache_v2';
     const TOKEN_KEY = 'tokyo_ski_2027_gh_token';
@@ -391,7 +409,7 @@
     // =========================================================================
     const DEFAULT_DATA = {
       version: DATA_VERSION,
-      updatedAt: '2026-12-29T00:35:00+08:00',
+      updatedAt: '2026-12-29T01:10:00+08:00',
       exchangeRate: 0.215,
       days: [
         {
@@ -449,7 +467,7 @@
           weekday: '六',
           title: '鎌倉・江之島一日遊（定案版 B 早班車）',
           tag: '定案版 B',
-          location: '羽田 T3 → 鎌倉',
+          location: '羽田 T3 → 鎌倉・江之島',
           accommodation: '東京市區住宿（銜接隔日滑雪中毒者集合）',
           events: [
             {
@@ -461,20 +479,32 @@
             {
               time: '07:00',
               category: 'food',
-              title: '稻村崎 ヨリドコロ 早場烤魚定食',
-              note: '江之電「稻村崎站」步行 2 分，可看江之電貼身經過的療癒海景早餐。週六 07:00 準時開門，早點到較不用久候！'
+              title: '稻村崎 ヨリドコロ 早場烤魚定食（建議買江之電 1 日券）',
+              note: '江之電「稻村崎站」步行 2 分，可看電車貼身經過的療癒早餐，週六 07:00 準時開門。\n🎫 江之電一日券「のりおりくん」（大人 ¥800／各站售票機或 EMot 手機版購買、限當日有效）：今天跑 鎌倉⇄稻村崎→長谷→鎌倉高校前→江之島 超過 4 段一定回本！'
             },
             {
               time: '09:00',
               category: 'spot',
-              title: '鶴岡八幡宮 → 小町通逛街',
-              note: '趁早參拜避開團客；小町通冬天 1–3 月是吻仔魚禁漁期，生吻仔魚停供，改吃香濃「釜揚熟吻仔魚」一樣美味。'
+              title: '鶴岡八幡宮 → 若宮大路「段葛」→ 小町通逛街',
+              note: '• 鶴岡八幡宮：全年 06:00–20:00 免費參拜，建議 09:00 前到避開團客。\n• 小町通：全長約 360–600m，必買伴手禮「豊島屋鳩サブレー」與「鎌倉五郎半月燒」。\n• 冬季提醒：1–3 月是吻仔魚禁漁期，生吻仔魚停供，改吃釜揚熟吻仔魚一樣美味。'
             },
             {
-              time: '12:30',
+              time: '11:30',
               category: 'spot',
-              title: '長谷寺・鎌倉大佛 → 鎌倉高校前 → 江之島',
-              note: '沿江之電移動；若體力夠可散步到江之島看夕陽，傍晚視集合時間搭車回東京市區休息（或寄存行李）。'
+              title: '長谷寺 → 高德院（鎌倉大佛）',
+              note: '搭江之電至「長谷站」一次串連兩大古剎：\n• 長谷寺（步行 5 分）：7–3 月 08:00–16:30（閉山 17:00），成人 ¥400。必看 9.18m 木造十一面觀音、見晴台海景與辯天窟。\n• 高德院鎌倉大佛（步行 7 分）：10–3 月 08:00–17:00（最後入場 16:45），成人 ¥300；胎內參觀另付 ¥50（至 16:30）。'
+            },
+            {
+              time: '14:00',
+              category: 'spot',
+              title: '鎌倉高校前平交道 ＆ 海岸沿線散步（選配七里之濱／極樂寺）',
+              note: '⚠️ 拍照管制提醒：平交道已設監視器並配置保全勸導，人行道不可停留拍照；市政府指定拍照區為附近「腰越ラッコ公園」。\n☀️ 光線提醒：上午順光、下午略逆光；江之電白天約每 14 分鐘一班車，若有餘裕可順逛極樂寺、御靈神社或七里之濱看海喝咖啡。'
+            },
+            {
+              time: '16:00',
+              category: 'spot',
+              title: '江之島夕陽 ＆ 冬季限定點燈「湘南の宝石 2026-2027」',
+              note: '✨ 1/23（六）正好遇上冬季點燈（2026/12/1–2027/2/28）！1/16 起 17:30 點燈，週六開放至 21:00（最後入場 20:30）。\n• Samuel Cocking 苑：09:00–17:00 免費／17:00 後 ¥500。\n• Sea Candle 展望燈塔：¥800｜Escar 電扶梯全 3 段：¥500。\n傍晚搭車返東京市區休息（或回程順體驗大船⇄湘南江之島「湘南懸掛式單軌電車」¥320）。'
             }
           ],
           foodRecs: [
@@ -482,8 +512,26 @@
               name: 'ヨリドコロ（Cafe Yoridocoro）',
               rating: 'Google 4.2★ (1.8K+)',
               hours: '07:00–17:00（週二公休）',
-              desc: '稻村崎超人氣鐵道海景烤魚定食，可加購生雞蛋自己手打蛋白霜配熱騰騰白飯，週六 1/23 照常營業。',
+              desc: '稻村崎超人氣鐵道海景烤魚定食，可加購生雞蛋自己手打蛋白霜配白飯，週六 1/23 照常營業。',
               mapUrl: 'https://www.google.com/maps/search/?api=1&query=Cafe+Yoridocoro+Kamakura'
+            },
+            {
+              name: 'bills 七里ヶ浜',
+              rating: '無敵海景＋富士山',
+              hours: '每日 07:00–21:00（L.O. 20:00）',
+              desc: '七里濱站步行 2 分，招牌瑞可塔起司厚鬆餅，可線上預約，天氣好能眺望相模灣與富士山。',
+              mapUrl: 'https://www.google.com/maps/search/?api=1&query=bills+七里ヶ浜',
+              sourceLabel: 'BringYou 攻略',
+              sourceUrl: 'https://www.bring-you.info/zh-tw/kamakura'
+            },
+            {
+              name: 'しらすや 腰越漁港前店',
+              rating: '在地吻仔魚名店',
+              hours: '11:00–21:00（週四公休）',
+              desc: '江之電腰越站步行 3 分，漁港直送吻仔魚料理；注意 1–3 月禁漁期生吻仔魚停供，改吃熟吻仔魚丼與炸物。',
+              mapUrl: 'https://www.google.com/maps/search/?api=1&query=しらすや+腰越漁港前店',
+              sourceLabel: 'BringYou 攻略',
+              sourceUrl: 'https://www.bring-you.info/zh-tw/kamakura'
             },
             {
               name: '鎌倉秋本（小町通周邊）',
@@ -493,11 +541,22 @@
               mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kamakura+Akimoto'
             },
             {
-              name: '鎌倉茶々（小町通抹茶義式冰淇淋）',
-              rating: 'Google 4.3★ (500+)',
-              hours: '10:00–17:30',
-              desc: '5 種濃度宇治抹茶冰淇淋可選，邊走邊逛小町通的經典甜點。',
-              mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kamakura+Chacha+Komachi'
+              name: '豊島屋 本店／瀨戶小路店',
+              rating: '鎌倉代表伴手禮',
+              hours: '本店 09:00–19:00（週三不定休）／瀨戶小路 10:00–17:00',
+              desc: '必買經典「鳩サブレー（鴿子酥餅）」與本店限定周邊；瀨戶小路店還有現烤鴿子華夫餅！',
+              mapUrl: 'https://www.google.com/maps/search/?api=1&query=豊島屋+本店+鎌倉',
+              sourceLabel: '樂吃購！日本',
+              sourceUrl: 'https://tokyo.letsgojp.com/archives/667946/'
+            },
+            {
+              name: '鎌倉五郎 小町通本店',
+              rating: '百年老街人氣甜點',
+              hours: '每日 10:00–18:00',
+              desc: '必買酥脆夾心「半月燒（鎌倉半月）」與銅鑼燒，小町通散步順手買伴手禮超方便。',
+              mapUrl: 'https://www.google.com/maps/search/?api=1&query=鎌倉五郎+小町通り本店',
+              sourceLabel: '樂吃購！日本',
+              sourceUrl: 'https://tokyo.letsgojp.com/archives/667946/'
             }
           ]
         },
@@ -1106,9 +1165,76 @@
       ],
 
       spots: [
-        { id: 'sp1', region: '鎌倉・江之島', name: '鶴岡八幡宮', note: '鎌倉代表性神社，建議 09:00 前到避開團客。', mapUrl: 'https://www.google.com/maps/search/?api=1&query=鶴岡八幡宮' },
-        { id: 'sp2', region: '鎌倉・江之島', name: '高德院（鎌倉大佛）', note: '經典露天青銅大佛像，江之電長谷站步行 7 分。', mapUrl: 'https://www.google.com/maps/search/?api=1&query=鎌倉大仏+高徳院' },
-        { id: 'sp3', region: '鎌倉・江之島', name: '鎌倉高校前平交道', note: '灌籃高手經典海邊平交道，注意勿站到車道拍照。', mapUrl: 'https://www.google.com/maps/search/?api=1&query=鎌倉高校前駅+踏切' },
+        {
+          id: 'sp1',
+          region: '鎌倉・江之島',
+          name: '鶴岡八幡宮',
+          note: '時間：全年 06:00–20:00｜門票：免費（祈禱 08:30–16:30）\n交通：JR／江之電鎌倉站東口步行 10 分。\n重點：鎌倉幕府守護神社、日本三大八幡宮之一；建議 09:00 前到避開團客，順遊若宮大路「段葛」參道。',
+          mapUrl: 'https://www.google.com/maps/search/?api=1&query=鶴岡八幡宮'
+        },
+        {
+          id: 'sp2',
+          region: '鎌倉・江之島',
+          name: '高德院（鎌倉大佛）',
+          note: '時間：10–3 月 08:00–17:00（16:45 最後入場）｜門票：一般 ¥300／中小學 ¥150\n胎內參觀：另付 ¥50（08:00–16:30，16:20 停售）。\n交通：江之電長谷站步行 7 分。國寶露天青銅阿彌陀如來大佛，連台座高 13.35 公尺。',
+          mapUrl: 'https://www.google.com/maps/search/?api=1&query=鎌倉大仏+高徳院'
+        },
+        {
+          id: 'sp3',
+          region: '鎌倉・江之島',
+          name: '鎌倉高校前平交道（含指定拍攝點）',
+          note: '交通：江之電鎌倉高校前站出站即達（白天約每 14 分一班車）。\n⚠️ 管制提醒：2024/12 起設監視器並有保全勸導，人行道不可停留拍照；市政府指引指定拍攝點為「腰越ラッコ公園」。上午順光、下午逆光。',
+          mapUrl: 'https://www.google.com/maps/search/?api=1&query=鎌倉高校前駅+踏切'
+        },
+        {
+          id: 'sp13',
+          region: '鎌倉・江之島',
+          name: '小町通・若宮大路（段葛）',
+          note: '交通：鎌倉站東口出來即是。全長約 360–600m 商店街與櫻花參道。\n必逛：豊島屋（鳩サブレー／瀨戶小路華夫餅）、鎌倉五郎（半月燒）、鎌倉茶々（5 種濃度抹茶冰淇淋，10:00–17:30）。',
+          mapUrl: 'https://www.google.com/maps/search/?api=1&query=鎌倉+小町通り'
+        },
+        {
+          id: 'sp14',
+          region: '鎌倉・江之島',
+          name: '長谷寺',
+          note: '時間：7–3 月 08:00–16:30（閉山 17:00）｜門票：成人 ¥400／小學生 ¥200\n交通：江之電長谷站步行 5 分。\n重點：高 9.18m 木造十一面觀音、可眺望鎌倉市景與相模灣的「見晴台」、以及充滿神秘氛圍的辯天窟。',
+          mapUrl: 'https://www.google.com/maps/search/?api=1&query=鎌倉+長谷寺'
+        },
+        {
+          id: 'sp15',
+          region: '鎌倉・江之島',
+          name: '江之島・Sea Candle 展望燈塔（湘南の宝石）',
+          note: '✨ 2026/12/1–2027/2/28 冬季點燈：1/16 起 17:30 點燈（週六至 21:00，最後入場 20:30）。\n門票：Samuel Cocking 苑日間免費／17:00 後 ¥500｜展望燈塔 ¥800｜Escar 電扶梯全 3 段 ¥500。\n夕陽配富士山與冬季光影超浪漫！',
+          mapUrl: 'https://www.google.com/maps/search/?api=1&query=江の島シーキャンドル'
+        },
+        {
+          id: 'sp16',
+          region: '鎌倉・江之島',
+          name: '錢洗弁財天宇賀福神社',
+          note: '時間：社務所 08:00–16:30（院內免費參拜）｜交通：JR 鎌倉站西口步行 20–25 分（略有上坡）。\n重點：以洞窟靈泉清洗紙鈔硬幣祈求財運增長，據說把洗過的錢花掉更能招財。',
+          mapUrl: 'https://www.google.com/maps/search/?api=1&query=銭洗弁財天宇賀福神社'
+        },
+        {
+          id: 'sp17',
+          region: '鎌倉・江之島',
+          name: '報國寺（竹之庭）',
+          note: '時間：09:00–16:00｜門票：高中以上 ¥400／中小學 ¥200\n交通：鎌倉站東口 4 號站牌搭京急巴士至「淨明寺」站步行 3 分（約 2,000 株竹林）。\n⚠️ 重要公告：休耕庵抹茶席預計 2027/1/18–3 月中旬整修，1/23 暫停供應抹茶。',
+          mapUrl: 'https://www.google.com/maps/search/?api=1&query=鎌倉+報国寺'
+        },
+        {
+          id: 'sp18',
+          region: '鎌倉・江之島',
+          name: '御靈神社・極樂寺（隱藏秘境）',
+          note: '交通：江之電「極樂寺站」步行約 3–5 分（坂之下地區藏許多日劇感咖啡廳）。\n重點：可近距離拍攝江之電穿過紅色鳥居與隧道口的經典構圖，比起鎌倉高校前清幽許多。',
+          mapUrl: 'https://www.google.com/maps/search/?api=1&query=鎌倉+御霊神社'
+        },
+        {
+          id: 'sp19',
+          region: '鎌倉・江之島',
+          name: '湘南單軌電車（大船 ↔ 湘南江之島）',
+          note: '票價：單程 ¥320／一日券 ¥610。\n重點：全日本少見的「懸掛式空中電車」，回程若從江之島往大船方向轉 JR 回東京，可順路體驗飛在住宅區上空的樂趣！',
+          mapUrl: 'https://www.google.com/maps/search/?api=1&query=湘南江の島駅'
+        },
         { id: 'sp4', region: '越後湯澤・石打', name: '石打丸山滑雪場（中央口）', note: '本趟主力雪場！寬廣滑道、夜滑至 20:00、免費接駁串連 GALA 與各入口。', mapUrl: 'https://www.google.com/maps/search/?api=1&query=石打丸山スキー場+中央口' },
         { id: 'sp5', region: '越後湯澤・石打', name: 'The Veranda 石打丸山', note: '山腰玻璃屋景觀露台，眺望南魚沼雪景必訪。', mapUrl: 'https://www.google.com/maps/search/?api=1&query=The+Veranda+Ishiuchi+Maruyama' },
         { id: 'sp6', region: '越後湯澤・石打', name: '雪物嚴選 越後湯澤店', note: 'JR 站西口右轉 1 分鐘（7-11 隔壁），07:30–19:00，前一日 14:00 後可提前取件。', mapUrl: 'https://www.google.com/maps/search/?api=1&query=新潟県南魚沼郡湯沢町大字湯沢2448' },
@@ -1135,6 +1261,10 @@
         { id: 'lk11', category: '雪況與天氣', title: 'tenki.jp｜石打丸山 2 週雪況預報', url: 'https://tenki.jp/season/ski/4/18/13122/index.html', note: '日本氣象協會官方雪況頁，即時更新積雪深度與未來 2 週降雪預測。' },
         { id: 'lk12', category: '雪況與天氣', title: '湯澤町積雪情報', url: 'https://www.town.yuzawa.lg.jp/soshikikarasagasu/chiikiseibibu/kensetsuka/4/2/3358.html', note: '湯沢町役場官方觀測，查詢市區積雪深度、當日降雪量與氣溫。' },
         { id: 'lk13', category: '行程參考', title: '原始行程試算表／參考網站（可自行編輯網址）', url: 'https://docs.google.com/spreadsheets/', note: '可點「編輯」替換成你們原本的 Google 試算表網址方便集中查看。' },
+        { id: 'lk14', category: '行程參考', title: '樂吃購！日本｜2027 鎌倉自由行完全攻略', url: 'https://tokyo.letsgojp.com/archives/667946/', note: '整理鎌倉 17 大景點、必吃咖啡廳、伴手禮（豊島屋／鎌倉五郎）與交通方法。' },
+        { id: 'lk15', category: '行程參考', title: 'BringYou｜鎌倉一日遊攻略', url: 'https://www.bring-you.info/zh-tw/kamakura', note: '整理 3 種鎌倉一日遊路線、JR＋江之電票券分析、bills 七里ヶ浜與吻仔魚名店推薦。' },
+        { id: 'lk16', category: '交通與過夜', title: '江之電一日券「のりおりくん」官方資訊', url: 'https://www.enoden.co.jp/tourism/ticket/noriorikun/', note: '大人 ¥800／小孩 ¥400，當日無限搭乘全線（4 段以上回本），各站售票機或 EMot 購買。' },
+        { id: 'lk17', category: '行程參考', title: '湘南の宝石 2026-2027｜江之島冬季點燈官網', url: 'https://enoshima-seacandle.com/event/shonannohoseki/', note: '2026/12/1–2027/2/28，1/16 起 17:30 點燈（週六至 21:00），1/23 正好遇上！' },
       ],
 
       accommodations: [
@@ -1656,6 +1786,62 @@
       `;
     }
 
+    // 出發倒數模組（鎖定 MM860 桃園起飛時間：2027/01/22 20:55 +08:00）
+    const TRIP_START_MS = Date.parse('2027-01-22T20:55:00+08:00');
+    const TRIP_END_MS = Date.parse('2027-01-31T08:55:00+08:00');
+    let countdownTimer = null;
+
+    function getCountdownDisplay() {
+      const now = Date.now();
+      if (now < TRIP_START_MS) {
+        const totalMins = Math.max(0, Math.floor((TRIP_START_MS - now) / 60000));
+        const days = Math.floor(totalMins / (60 * 24));
+        const hours = Math.floor((totalMins % (60 * 24)) / 60);
+        const mins = totalMins % 60;
+        return {
+          label: '距離出發還有',
+          value: `${days} 天 ${String(hours).padStart(2, '0')} 時 ${String(mins).padStart(2, '0')} 分`,
+          sub: 'MM860・2027/01/22 20:55 桃園起飛'
+        };
+      }
+      if (now <= TRIP_END_MS) {
+        const startDayMs = Date.parse('2027-01-22T00:00:00+08:00');
+        const currentDayNum = Math.min(10, Math.max(1, Math.floor((now - startDayMs) / (24 * 60 * 60 * 1000)) + 1));
+        return {
+          label: '旅程進行中',
+          value: `DAY ${currentDayNum} / 10`,
+          sub: '東京・越後湯澤滑雪之旅'
+        };
+      }
+      return {
+        label: '旅程圓滿結束',
+        value: '2027 東京滑雪回憶',
+        sub: '2027/01/22 – 01/31 ・ 10 天 9 夜'
+      };
+    }
+
+    function renderCountdownCard() {
+      const cd = getCountdownDisplay();
+      return `
+        <div class="countdown-card rounded-[26px] px-5 py-5 sm:py-6 text-center animate-fade-in">
+          <div id="countdown-label" class="text-xs sm:text-sm font-medium text-slate-500 tracking-wide">${escapeHtml(cd.label)}</div>
+          <div id="countdown-value" class="countdown-value text-[26px] sm:text-[32px] font-bold tracking-wide leading-tight mt-1.5">${escapeHtml(cd.value)}</div>
+          <div id="countdown-sub" class="text-[11px] text-slate-400 mt-1.5">${escapeHtml(cd.sub)}</div>
+        </div>
+      `;
+    }
+
+    function updateCountdownUI() {
+      const labelEl = document.getElementById('countdown-label');
+      const valueEl = document.getElementById('countdown-value');
+      const subEl = document.getElementById('countdown-sub');
+      if (!labelEl || !valueEl || !subEl) return;
+      const cd = getCountdownDisplay();
+      labelEl.textContent = cd.label;
+      valueEl.textContent = cd.value;
+      subEl.textContent = cd.sub;
+    }
+
     // =========================================================================
     // 7. 導覽分頁控制
     // =========================================================================
@@ -1666,28 +1852,19 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    // 同步渲染底部懸浮膠囊分頁（選中呈現柔和雪藍，未選中為沉穩冷灰）
     function updateNavBars() {
-      document.querySelectorAll('.desktop-tab').forEach(btn => {
+      document.querySelectorAll('.floating-tab').forEach(btn => {
         const key = btn.dataset.tab;
         const meta = TAB_META[key];
         const isActive = activeTab === key;
-        btn.className = `desktop-tab px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 ${
+        btn.setAttribute('aria-current', isActive ? 'page' : 'false');
+        btn.className = `floating-tab flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full transition-all duration-200 active:scale-95 ${
           isActive
-            ? 'bg-white text-sky-700 shadow-sm border border-sky-200/90'
-            : 'text-slate-600 hover:text-sky-700 hover:bg-white/70 border border-transparent'
+            ? 'is-active text-sky-600 font-bold'
+            : 'text-slate-500 hover:text-slate-700 hover:bg-sky-50/60 font-medium'
         }`;
-        btn.innerHTML = `<i data-lucide="${meta.icon}" class="w-4 h-4"></i><span>${meta.label}</span>`;
-        btn.onclick = () => switchTab(key);
-      });
-
-      document.querySelectorAll('.mobile-tab').forEach(btn => {
-        const key = btn.dataset.tab;
-        const meta = TAB_META[key];
-        const isActive = activeTab === key;
-        btn.className = `mobile-tab flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition ${
-          isActive ? 'text-sky-500' : 'text-slate-400 hover:text-sky-600'
-        }`;
-        btn.innerHTML = `<i data-lucide="${meta.icon}" class="w-5 h-5"></i><span>${meta.label}</span>`;
+        btn.innerHTML = `<i data-lucide="${meta.icon}" class="w-[19px] h-[19px] sm:w-5 sm:h-5"></i><span class="text-[10px] sm:text-[11px] leading-tight tracking-tight whitespace-nowrap">${meta.label}</span>`;
         btn.onclick = () => switchTab(key);
       });
     }
@@ -1849,6 +2026,7 @@
       const days = state.days;
       return `
         <div class="space-y-4">
+          ${renderCountdownCard()}
           ${renderLiveSnowBanner()}
 
           <!-- 檢視切換控制列 -->
@@ -2446,7 +2624,7 @@
                       </div>
                     </div>
                     <h3 class="text-sm font-bold text-slate-800 mt-2">${escapeHtml(sp.name)}</h3>
-                    ${sp.note ? `<p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(sp.note)}</p>` : ''}
+                    ${sp.note ? `<p class="text-xs text-slate-600 mt-1 leading-relaxed whitespace-pre-line">${escapeHtml(sp.note)}</p>` : ''}
                   </div>
                   ${sp.mapUrl ? `
                     <a href="${safeUrl(sp.mapUrl)}" target="_blank" rel="noopener" class="self-start px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold inline-flex items-center gap-1 transition">
@@ -3106,6 +3284,9 @@
       state = loadLocalState();
       packingChecks = loadPackingChecks();
       renderApp();
+      if (!countdownTimer) {
+        countdownTimer = setInterval(updateCountdownUI, 15000);
+      }
       fetchLiveWeather();
       fetchCloudDataIfNewer();
     }
