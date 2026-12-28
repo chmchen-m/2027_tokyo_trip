@@ -1,0 +1,877 @@
+{
+  "updatedAt": "2026-12-28T15:00:33.438Z",
+  "showDualTime": true,
+  "exchangeRate": 0.215,
+  "days": [
+    {
+      "id": "day1",
+      "dayNum": 1,
+      "date": "1/22",
+      "weekday": "FRI",
+      "title": "出發：台北 → 東京羽田 (MM860)",
+      "tag": "出發",
+      "accommodation": "羽田機場第3航廈",
+      "accommodationNote": "樂桃 MM860 於 00:50 (+1) 抵達羽田機場第3航廈後於機場休息",
+      "events": [
+        {
+          "id": "e1-1",
+          "timeJst": "21:55",
+          "title": "樂桃航空 MM860 起飛：TPE T1 → HND T3",
+          "location": "桃園國際機場第一航廈 (TPE T1)",
+          "category": "flight",
+          "status": "confirmed",
+          "note": "樂桃航空 MM860｜20:55 (台灣) / 21:55 (日本) 自桃園機場第1航廈起飛，請提前 2.5 小時辦理登機"
+        },
+        {
+          "id": "e1-2",
+          "timeJst": "00:50",
+          "title": "樂桃航空 MM860 抵達羽田機場 HND T3（+1日凌晨）",
+          "location": "羽田機場第3航廈 (HND T3)",
+          "category": "flight",
+          "status": "confirmed",
+          "note": "23:50 (台灣) / 00:50 (日本) 抵達羽田第3航廈，領取行李後於機場休息等待早班車"
+        }
+      ],
+      "foodRecs": [
+        {
+          "id": "f1-1",
+          "name": "羽田機場第3航廈 24H 便利商店（7-11 / Lawson）",
+          "type": "宵夜・早餐",
+          "area": "羽田第3航廈 1F/2F",
+          "note": "紅眼班機落地必備：熱呼呼的關東煮、玉子三明治、飯糰與熱咖啡。"
+        },
+        {
+          "id": "f1-2",
+          "name": "つるとんたん（Tsurutontan）羽田機場店",
+          "type": "烏龍麵",
+          "area": "羽田第3航廈 4F 江戶小路",
+          "note": "若隔天清晨在機場待到開店，大碗彈牙烏龍麵非常適合當第一餐。"
+        }
+      ]
+    },
+    {
+      "id": "day2",
+      "dayNum": 2,
+      "date": "1/23",
+      "weekday": "SAT",
+      "title": "羽田機場 → 鎌倉一日散策",
+      "tag": "鎌倉",
+      "accommodation": "鎌倉（plat hostel / Guest House Kam...）",
+      "accommodationNote": "⚠️ 提醒：plat hostel keikyu kamakura wave 須於 1/28 之前取消 / Guest House Kam...",
+      "events": [
+        {
+          "id": "e2-1",
+          "timeJst": "08:30",
+          "title": "羽田出發前往鎌倉寄放行李",
+          "location": "鎌倉站",
+          "category": "transport",
+          "status": "suggested",
+          "note": "搭乘京急線轉 JR 橫須賀線前往鎌倉"
+        },
+        {
+          "id": "e2-2",
+          "timeJst": "10:30",
+          "title": "鶴岡八幡宮與小町通美食",
+          "location": "鶴岡八幡宮・小町通",
+          "category": "sightseeing",
+          "status": "suggested",
+          "note": "鎌倉必訪古社、品嚐吻仔魚丼與抹茶點心"
+        },
+        {
+          "id": "e2-3",
+          "timeJst": "14:30",
+          "title": "搭乘江之電前往鎌倉高校前、長谷寺與高德院大佛",
+          "location": "鎌倉高校前・長谷寺",
+          "category": "sightseeing",
+          "status": "suggested",
+          "note": "建議購買江之電一日券"
+        },
+        {
+          "id": "e2-4",
+          "timeJst": "17:30",
+          "title": "稻村崎夕陽與晚餐",
+          "location": "稻村崎公園",
+          "category": "food",
+          "status": "suggested",
+          "note": "天氣好可遠眺富士山與湘南夕陽"
+        }
+      ],
+      "foodRecs": [
+        {
+          "id": "f2-1",
+          "name": "鎌倉秋本（しらす丼 吻仔魚丼）",
+          "type": "當地名物",
+          "area": "小町通",
+          "note": "鎌倉代表美食，推薦鎌倉蔬菜天婦羅配吻仔魚丼套餐。"
+        },
+        {
+          "id": "f2-2",
+          "name": "OXYMORON komachi",
+          "type": "咖哩・甜點",
+          "area": "小町通",
+          "note": "超人氣文青乾咖哩與布丁，建議避開正午尖峰時段抽號碼牌。"
+        },
+        {
+          "id": "f2-3",
+          "name": "鎌倉茶々（濃抹茶霜淇淋）",
+          "type": "散步甜食",
+          "area": "小町通",
+          "note": "可選 1～5 級抹茶濃度，抹茶控必吃！"
+        }
+      ]
+    },
+    {
+      "id": "day3",
+      "dayNum": 3,
+      "date": "1/24",
+      "weekday": "SUN",
+      "title": "鎌倉 → NRT → 越後湯澤",
+      "tag": "移動日",
+      "accommodation": "Inamoto（越後湯澤 稻本旅館）",
+      "accommodationNote": "越後湯澤車站步行約 2 分鐘，附溫泉大浴場",
+      "events": [
+        {
+          "id": "e3-1",
+          "timeJst": "10:00",
+          "title": "鎌倉晨間咖啡與收行李",
+          "location": "鎌倉",
+          "category": "food",
+          "status": "suggested",
+          "note": "悠閒享用早餐並辦理退房"
+        },
+        {
+          "id": "e3-2",
+          "timeJst": "15:00",
+          "title": "鎌倉 → NRT 移動",
+          "location": "成田機場 NRT",
+          "category": "transport",
+          "status": "confirmed",
+          "note": "14:00 (台灣) / 15:00 (日本)"
+        },
+        {
+          "id": "e3-3",
+          "timeJst": "18:10",
+          "title": "出發前往越後湯澤",
+          "location": "越後湯澤站",
+          "category": "transport",
+          "status": "confirmed",
+          "note": "17:10 (台灣) / 18:10 (日本) 搭乘上越新幹線"
+        },
+        {
+          "id": "e3-4",
+          "timeJst": "20:30",
+          "title": "抵達越後湯澤車站、入住 Inamoto 泡溫泉",
+          "location": "Inamoto 稻本旅館",
+          "category": "hotel",
+          "status": "suggested",
+          "note": "泡湯休息，準備明天滑雪課"
+        }
+      ],
+      "foodRecs": [
+        {
+          "id": "f3-1",
+          "name": "ヨリドコロ（Yoridocoro）",
+          "type": "日式早餐",
+          "area": "江之電稻村崎站旁",
+          "note": "鐵道旁的超紅烤魚定食早餐，可以邊看江之電邊吃現烤鯖魚與蓬鬆蛋白拌飯。"
+        },
+        {
+          "id": "f3-2",
+          "name": "東京車站 駅弁屋 祭（鐵路便當）",
+          "type": "新幹線便當",
+          "area": "東京車站新幹線改札內",
+          "note": "搭上越新幹線前買一份和牛或海鮮便當配啤酒，在車上享用最對味。"
+        },
+        {
+          "id": "f3-3",
+          "name": "ラーメン むらんごっつぉ / 車站周邊居酒屋",
+          "type": "晚餐",
+          "area": "越後湯澤站西口",
+          "note": "抵達越後湯澤較晚時，可先確認西口溫泉街營業至 21:30 後的拉麵或居酒屋。"
+        }
+      ]
+    },
+    {
+      "id": "day4",
+      "dayNum": 4,
+      "date": "1/25",
+      "weekday": "MON",
+      "title": "越後湯澤：滑雪課 Day 1",
+      "tag": "滑雪課",
+      "accommodation": "Inamoto（越後湯澤 稻本旅館）",
+      "accommodationNote": "連住第 2 晚",
+      "events": [
+        {
+          "id": "e4-1",
+          "timeJst": "08:00",
+          "title": "租借雪具與換裝",
+          "location": "越後湯澤雪具店",
+          "category": "ski",
+          "status": "suggested",
+          "note": "提前試穿雪鞋、確認雪板尺寸並做好暖身"
+        },
+        {
+          "id": "e4-2",
+          "timeJst": "09:30",
+          "title": "滑雪課（全日）",
+          "location": "越後湯澤雪場",
+          "category": "ski",
+          "status": "confirmed",
+          "note": "滑雪課程第一天"
+        },
+        {
+          "id": "e4-3",
+          "timeJst": "18:00",
+          "title": "越後湯澤車站 Ponshukan 清酒博物館與爆彈飯糰",
+          "location": "越後湯澤車站 CoCoLo",
+          "category": "food",
+          "status": "suggested",
+          "note": "500日圓試飲5杯清酒、雪ん洞爆彈飯糰"
+        }
+      ],
+      "foodRecs": [
+        {
+          "id": "f4-1",
+          "name": "雪ん洞（爆彈飯糰）",
+          "type": "越後必吃",
+          "area": "越後湯澤車站 CoCoLo 內",
+          "note": "使用南魚沼產越光米現捏的大飯糰，推薦明太子、鮭魚或味噌口味，滑完雪超補能量。"
+        },
+        {
+          "id": "f4-2",
+          "name": "越後つけ麺 維新",
+          "type": "沾麵・拉麵",
+          "area": "越後湯澤車站 CoCoLo 內",
+          "note": "使用越光米粉製作的 Q 彈麵條配濃郁湯頭，雪後吃一碗超暖胃。"
+        }
+      ]
+    },
+    {
+      "id": "day5",
+      "dayNum": 5,
+      "date": "1/26",
+      "weekday": "TUE",
+      "title": "越後湯澤：滑雪課 Day 2",
+      "tag": "滑雪課",
+      "accommodation": "Inamoto（越後湯澤 稻本旅館）",
+      "accommodationNote": "連住第 3 晚",
+      "events": [
+        {
+          "id": "e5-1",
+          "timeJst": "09:30",
+          "title": "滑雪課（全日）",
+          "location": "越後湯澤雪場",
+          "category": "ski",
+          "status": "confirmed",
+          "note": "滑雪課程第二天"
+        },
+        {
+          "id": "e5-2",
+          "timeJst": "17:30",
+          "title": "溫泉放鬆與越後當地料理晚餐",
+          "location": "越後湯澤溫泉街",
+          "category": "food",
+          "status": "suggested",
+          "note": "泡湯舒緩肌肉、品嚐越光米與新潟料理"
+        }
+      ],
+      "foodRecs": [
+        {
+          "id": "f5-1",
+          "name": "中野屋（へぎそば 越後蕎麥麵）",
+          "type": "名物蕎麥麵",
+          "area": "越後湯澤站東口步行 2 分鐘",
+          "note": "新潟招牌布海苔蕎麥麵，口感滑順彈牙，必點舞茸天婦羅拼盤！"
+        },
+        {
+          "id": "f5-2",
+          "name": "とんかつ 人參亭（炸豬排）",
+          "type": "炸豬排",
+          "area": "越後湯澤站西口溫泉街",
+          "note": "使用當地もち豚現炸，外酥內嫩配越光米白飯超滿足。"
+        }
+      ]
+    },
+    {
+      "id": "day6",
+      "dayNum": 6,
+      "date": "1/27",
+      "weekday": "WED",
+      "title": "越後湯澤：加滑 Day 1",
+      "tag": "加滑",
+      "accommodation": "Inamoto（越後湯澤 稻本旅館）",
+      "accommodationNote": "連住第 4 晚",
+      "events": [
+        {
+          "id": "e6-1",
+          "timeJst": "09:00",
+          "title": "加滑（自由練習／探索周邊雪道）",
+          "location": "GALA 湯澤 / 岩原雪場",
+          "category": "ski",
+          "status": "confirmed",
+          "note": "可視雪況選擇 GALA 湯澤、岩原或石打丸山"
+        },
+        {
+          "id": "e6-2",
+          "timeJst": "18:30",
+          "title": "溫泉街散步與燒肉／居酒屋",
+          "location": "越後湯澤溫泉街",
+          "category": "food",
+          "status": "suggested",
+          "note": "雪後聚餐慶祝"
+        }
+      ],
+      "foodRecs": [
+        {
+          "id": "f6-1",
+          "name": "焼肉 さかえや（燒肉）",
+          "type": "燒肉聚餐",
+          "area": "越後湯澤站西口",
+          "note": "滑雪客超愛的高 CP 值炭火燒肉，冬季旺季建議提前一天請旅館或電話訂位。"
+        },
+        {
+          "id": "f6-2",
+          "name": "一二三（Hifumi）居酒屋",
+          "type": "鄉土居酒屋",
+          "area": "越後湯澤溫泉街",
+          "note": "氣氛溫馨的在地居酒屋，有新潟地酒、烤魚與冬季鍋物。"
+        }
+      ]
+    },
+    {
+      "id": "day7",
+      "dayNum": 7,
+      "date": "1/28",
+      "weekday": "THU",
+      "title": "越後湯澤：加滑 Day 2 → 返回東京",
+      "tag": "回東京",
+      "accommodation": "Wabi-Sabi House (Airbnb) · 墨田區東駒形",
+      "accommodationNote": "墨田區東駒形（近淺草／晴空塔），連住 2 晚",
+      "accommodationAirbnbUrl": "https://www.airbnb.com/rooms/1661217093593003826?adults=1&s=67&unique_share_id=b4fc4be9-9e54-430b-a507-c027c97942c5",
+      "accommodationMapUrl": "https://www.google.com/maps/search/?api=1&query=4-ch%C5%8Dme-21-4+Higashikomagata%2C+Sumida+City%2C+Tokyo+130-0005%2C+Japan",
+      "events": [
+        {
+          "id": "e7-1",
+          "timeJst": "09:00",
+          "title": "退房寄放行李，上午至下午加滑",
+          "location": "越後湯澤雪場",
+          "category": "ski",
+          "status": "confirmed",
+          "note": "把握最後一天粉雪時光"
+        },
+        {
+          "id": "e7-2",
+          "timeJst": "16:30",
+          "title": "歸還雪具、領取行李，搭上越新幹線返回東京",
+          "location": "越後湯澤站 → 東京",
+          "category": "transport",
+          "status": "suggested",
+          "note": "記得預留歸還雪具與買車票的時間"
+        },
+        {
+          "id": "e7-3",
+          "timeJst": "19:30",
+          "title": "入住 Wabi-Sabi House (Airbnb) 與周邊晚餐",
+          "location": "4-chōme-21-4 Higashikomagata, Sumida City, Tokyo 130-0005",
+          "category": "hotel",
+          "status": "confirmed",
+          "airbnbUrl": "https://www.airbnb.com/rooms/1661217093593003826?adults=1&s=67&unique_share_id=b4fc4be9-9e54-430b-a507-c027c97942c5",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=4-ch%C5%8Dme-21-4+Higashikomagata%2C+Sumida+City%2C+Tokyo+130-0005%2C+Japan",
+          "note": "墨田區東駒形（近淺草／晴空塔），放行李後在附近輕鬆用餐休息，養精蓄銳準備明天抱石／逛街"
+        }
+      ],
+      "foodRecs": [
+        {
+          "id": "f7-1",
+          "name": "淺草 炸牛排 牛かつ 浅草",
+          "type": "炸牛排",
+          "area": "淺草雷門對面（住宿步行可達）",
+          "note": "外皮酥脆、內裡三分熟，在個人小石板上現煎超療癒。"
+        },
+        {
+          "id": "f7-2",
+          "name": "もんじゃ ひょうたん（淺草文字燒）",
+          "type": "文字燒・大阪燒",
+          "area": "淺草周邊",
+          "note": "從東駒形過隅田川即達，必點明太子麻糬起司文字燒配生啤。"
+        }
+      ]
+    },
+    {
+      "id": "day8",
+      "dayNum": 8,
+      "date": "1/29",
+      "weekday": "FRI",
+      "title": "東京抱石日（可與 1/30 逛街對調）",
+      "tag": "抱石",
+      "accommodation": "Wabi-Sabi House (Airbnb) · 墨田區東駒形",
+      "accommodationNote": "連住第 2 晚",
+      "accommodationAirbnbUrl": "https://www.airbnb.com/rooms/1661217093593003826?adults=1&s=67&unique_share_id=b4fc4be9-9e54-430b-a507-c027c97942c5",
+      "accommodationMapUrl": "https://www.google.com/maps/search/?api=1&query=4-ch%C5%8Dme-21-4+Higashikomagata%2C+Sumida+City%2C+Tokyo+130-0005%2C+Japan",
+      "events": [
+        {
+          "id": "e8-1",
+          "timeJst": "10:30",
+          "title": "東京指標抱石館開爬（B-PUMP 秋葉原 / B-PUMP 荻窪 / NOBOROCK 淺草）",
+          "location": "B-PUMP TOKYO Akihabara",
+          "category": "bouldering",
+          "status": "suggested",
+          "note": "B-PUMP 秋葉原距住宿約 15 分鐘（4 層樓指標館）；NOBOROCK 淺草步行約 8 分鐘；若想朝聖世界盃級路線可衝 B-PUMP 荻窪。此日也可與 1/30 逛街日彈性對調！"
+        },
+        {
+          "id": "e8-2",
+          "timeJst": "14:30",
+          "title": "周邊午餐與咖啡補充體力（視狀況加爬或順逛神田雪具街）",
+          "location": "秋葉原・御茶之水",
+          "category": "food",
+          "status": "suggested",
+          "note": "B-PUMP 秋葉原步行 5 分鐘即達神田御茶之水雪具街"
+        },
+        {
+          "id": "e8-3",
+          "timeJst": "18:30",
+          "title": "淺草・晴空塔周邊散策與特色晚餐",
+          "location": "淺草・東京晴空塔",
+          "category": "food",
+          "status": "suggested",
+          "note": "燒肉、拉麵或居酒屋補充蛋白質，散步回東駒形住宿看晴空塔夜景"
+        }
+      ],
+      "foodRecs": [
+        {
+          "id": "f8-1",
+          "name": "青島食堂 秋葉原店",
+          "type": "生薑醬油拉麵",
+          "area": "秋葉原（B-PUMP 附近）",
+          "note": "新潟長岡系超人氣拉麵，濃郁生薑醬油湯頭與滿滿叉燒，爬完石吃一碗剛剛好！"
+        },
+        {
+          "id": "f8-2",
+          "name": "Roast Beef 大野 秋葉原店",
+          "type": "烤牛肉丼",
+          "area": "秋葉原",
+          "note": "高蛋白補肌首選！堆成小山的軟嫩烤牛肉配上溫泉蛋與山葵美乃滋。"
+        },
+        {
+          "id": "f8-3",
+          "name": "Fuglen Asakusa / 晴空塔 Solamachi 餐廳街",
+          "type": "咖啡・晚餐",
+          "area": "淺草・晴空塔",
+          "note": "傍晚回住宿周邊喝杯挪威名店咖啡，或在晴空塔吃敘敘苑燒肉／利久牛舌。"
+        }
+      ]
+    },
+    {
+      "id": "day9",
+      "dayNum": 9,
+      "date": "1/30",
+      "weekday": "SAT",
+      "title": "東京逛街採買日 → 羽田機場湯屋",
+      "tag": "逛街・湯屋",
+      "accommodation": "羽田機場湯屋（泉天空之湯）",
+      "accommodationNote": "直結羽田第3航廈，隔日清晨搭乘樂桃 MM859（05:45 HND T3）超方便",
+      "events": [
+        {
+          "id": "e9-1",
+          "timeJst": "10:00",
+          "title": "Wabi-Sabi House 退房並寄放行李",
+          "location": "淺草站 / 東京車站 / 品川站",
+          "category": "transport",
+          "status": "suggested",
+          "note": "建議寄放於淺草站、東京車站或品川站置物櫃，傍晚領行李去羽田最順路"
+        },
+        {
+          "id": "e9-2",
+          "timeJst": "11:00",
+          "title": "東京逛街採買（神田雪具街／澀谷／原宿／銀座／東京車站）",
+          "location": "澀谷・銀座・東京車站",
+          "category": "sightseeing",
+          "status": "suggested",
+          "note": "潮牌、藥妝、雪具與伴手禮一次買齊，記得隨身帶護照辦理退稅！（若 1/29 已逛街，今日改去抱石後再去羽田湯屋泡湯舒緩也很讚）"
+        },
+        {
+          "id": "e9-3",
+          "timeJst": "17:30",
+          "title": "領取行李，前往羽田機場 Garden 用餐",
+          "location": "羽田機場第3航廈",
+          "category": "transport",
+          "status": "suggested",
+          "note": "羽田機場 Garden 最後採買與享用晚餐"
+        },
+        {
+          "id": "e9-4",
+          "timeJst": "19:30",
+          "title": "入住羽田機場湯屋（泉天空之湯）泡湯休息",
+          "location": "羽田機場 泉天空之湯",
+          "category": "hotel",
+          "status": "confirmed",
+          "note": "直結羽田第3航廈，泡湯放鬆並小睡休息，隔天清晨步行即可前往樂桃 MM859 報到櫃檯！"
+        }
+      ],
+      "foodRecs": [
+        {
+          "id": "f9-1",
+          "name": "東京車站一番街 拉麵街（六厘舍 / 斑鳩）",
+          "type": "拉麵・沾麵",
+          "area": "東京車站 B1",
+          "note": "寄放行李兼覓食最方便，順手把東京芭娜娜、NY起司奶油脆餅等伴手禮買齊。"
+        },
+        {
+          "id": "f9-2",
+          "name": "五代目 花山烏龍麵（花山うどん）",
+          "type": "名物寬扁烏龍麵",
+          "area": "羽田機場 Garden 1F",
+          "note": "連續多年烏龍麵大賽冠軍，鬼ひも川超寬扁麵條滑順 Q 彈，泡湯前吃超棒！"
+        }
+      ]
+    },
+    {
+      "id": "day10",
+      "dayNum": 10,
+      "date": "1/31",
+      "weekday": "SUN",
+      "title": "返程：東京羽田 → 台北 (MM859)",
+      "tag": "返家",
+      "accommodation": "溫暖的家",
+      "accommodationNote": "平安返台",
+      "events": [
+        {
+          "id": "e10-1",
+          "timeJst": "05:45",
+          "title": "樂桃航空 MM859 起飛：HND T3 → TPE T1",
+          "location": "羽田機場第3航廈 (HND T3)",
+          "category": "flight",
+          "status": "confirmed",
+          "note": "樂桃航空 MM859｜05:45 (日本) / 04:45 (台灣) 自羽田機場第3航廈起飛，建議 03:45 前從湯屋出發辦理報到與托運"
+        },
+        {
+          "id": "e10-2",
+          "timeJst": "09:55",
+          "title": "樂桃航空 MM859 抵達桃園國際機場 TPE T1",
+          "location": "桃園國際機場第一航廈 (TPE T1)",
+          "category": "flight",
+          "status": "confirmed",
+          "note": "08:55 (台灣) / 09:55 (日本) 抵達桃園機場第1航廈，結束完美滑雪之旅！"
+        }
+      ],
+      "foodRecs": [
+        {
+          "id": "f10-1",
+          "name": "羽田機場第3航廈 管制區內咖啡廳 / 免稅店",
+          "type": "清晨早餐・伴手禮",
+          "area": "羽田機場第3航廈 出境後",
+          "note": "早班機過安檢後買份三明治、飯糰與熱拿鐵，免稅店也能最後補買白色戀人、Tokyo Milk Cheese Factory 或 Royce 巧克力。"
+        }
+      ]
+    }
+  ],
+  "packing": [
+    {
+      "id": "cat-docs",
+      "name": "證件與金錢",
+      "items": [
+        {
+          "id": "p1",
+          "text": "護照（確認效期 6 個月以上）"
+        },
+        {
+          "id": "p2",
+          "text": "Visit Japan Web (VJW) QR Code 截圖"
+        },
+        {
+          "id": "p3",
+          "text": "日幣現金 & 海外回饋信用卡"
+        },
+        {
+          "id": "p4",
+          "text": "旅平險 / 滑雪險保單電子檔"
+        }
+      ]
+    },
+    {
+      "id": "cat-ski",
+      "name": "滑雪裝備",
+      "items": [
+        {
+          "id": "p5",
+          "text": "雪鏡"
+        },
+        {
+          "id": "p6",
+          "text": "防水保暖滑雪手套"
+        },
+        {
+          "id": "p7",
+          "text": "防風面罩 / 脖圍"
+        },
+        {
+          "id": "p8",
+          "text": "防摔褲 / 護膝 / 護腕"
+        },
+        {
+          "id": "p9",
+          "text": "滑雪專用長厚襪（3–4 雙）"
+        },
+        {
+          "id": "p10",
+          "text": "排汗內層衣褲（切忌純棉）"
+        },
+        {
+          "id": "p11",
+          "text": "保暖中層（刷毛 / 輕羽絨）"
+        },
+        {
+          "id": "p12",
+          "text": "暖暖包（貼式與手握式）"
+        }
+      ]
+    },
+    {
+      "id": "cat-clothes",
+      "name": "保暖衣物",
+      "items": [
+        {
+          "id": "p13",
+          "text": "發熱衣褲與日常換洗衣物"
+        },
+        {
+          "id": "p14",
+          "text": "防風保暖羽絨外套"
+        },
+        {
+          "id": "p15",
+          "text": "防滑防水雪靴 / 好走鞋"
+        },
+        {
+          "id": "p16",
+          "text": "毛帽 / 圍巾"
+        }
+      ]
+    },
+    {
+      "id": "cat-tech",
+      "name": "3C 電子",
+      "items": [
+        {
+          "id": "p17",
+          "text": "日本 eSIM / 實體網卡"
+        },
+        {
+          "id": "p18",
+          "text": "行動電源（須隨身手提上機）"
+        },
+        {
+          "id": "p19",
+          "text": "多孔快充頭與各類充電線"
+        },
+        {
+          "id": "p20",
+          "text": "運動相機 / 手機防寒掛繩"
+        }
+      ]
+    },
+    {
+      "id": "cat-care",
+      "name": "個人藥品與保養",
+      "items": [
+        {
+          "id": "p21",
+          "text": "高保濕護唇膏 / 乳液 / 雪地防曬"
+        },
+        {
+          "id": "p22",
+          "text": "休足時間 / 肌肉酸痛貼布"
+        },
+        {
+          "id": "p23",
+          "text": "個人常備藥（感冒藥、止痛藥、腸胃藥）"
+        }
+      ]
+    },
+    {
+      "id": "cat-bouldering",
+      "name": "抱石裝備（選配）",
+      "items": [
+        {
+          "id": "p24",
+          "text": "攀岩鞋與粉袋（亦可至岩館現場租借）"
+        },
+        {
+          "id": "p25",
+          "text": "輕便運動衣褲、運動襪與小毛巾"
+        },
+        {
+          "id": "p26",
+          "text": "指貼 / 護手霜（抱石後保養用）"
+        }
+      ]
+    }
+  ],
+  "expenses": [
+    {
+      "id": "ex1",
+      "date": "1/25",
+      "title": "越後湯澤雪票 / 滑雪課預估",
+      "category": "滑雪",
+      "currency": "JPY",
+      "amount": 15000,
+      "note": "範例項目，可自行編輯或刪除"
+    }
+  ],
+  "spots": [
+    {
+      "id": "sp1",
+      "name": "鶴岡八幡宮 & 小町通",
+      "region": "鎌倉",
+      "priority": "must",
+      "mapUrl": "",
+      "memo": "鎌倉必訪古社與熱鬧商店街，適合安排午餐與點心。"
+    },
+    {
+      "id": "sp2",
+      "name": "鎌倉高校前平交道",
+      "region": "鎌倉",
+      "priority": "must",
+      "mapUrl": "",
+      "memo": "經典海景平交道，搭乘江之電必停。"
+    },
+    {
+      "id": "sp3",
+      "name": "長谷寺 & 高德院鎌倉大佛",
+      "region": "鎌倉",
+      "priority": "backup",
+      "mapUrl": "",
+      "memo": "江之電長谷站步行可達。"
+    },
+    {
+      "id": "sp4",
+      "name": "越後湯澤車站 Ponshukan 清酒博物館",
+      "region": "越後湯澤",
+      "priority": "must",
+      "mapUrl": "",
+      "memo": "500 日圓試飲 5 杯清酒，旁邊必吃雪ん洞爆彈飯糰。"
+    },
+    {
+      "id": "sp5",
+      "name": "GALA 湯澤 / 岩原雪場",
+      "region": "越後湯澤",
+      "priority": "must",
+      "mapUrl": "",
+      "memo": "加滑日推薦雪場，雪道寬廣風景佳。"
+    },
+    {
+      "id": "sp6",
+      "name": "淺草寺 & 東京晴空塔（東駒形住宿周邊）",
+      "region": "東京",
+      "priority": "must",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=4-ch%C5%8Dme-21-4+Higashikomagata%2C+Sumida+City%2C+Tokyo+130-0005%2C+Japan",
+      "memo": "距離 1/28–1/29 住宿 Wabi-Sabi House 步行可達，適合安排淺草散策、仲見世通美食與晴空塔夜景。"
+    },
+    {
+      "id": "sp7",
+      "name": "B-PUMP TOKYO 秋葉原（抱石館）",
+      "region": "東京",
+      "priority": "must",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=B-PUMP+TOKYO+Akihabara",
+      "memo": "東京最具代表性的 4 層樓大型抱石館（含頂樓戶外牆），平日營業至 23:00，距東駒形住宿約 15 分鐘，鄰近神田雪具街。"
+    },
+    {
+      "id": "sp8",
+      "name": "NOBOROCK 淺草店（抱石館）",
+      "region": "東京",
+      "priority": "backup",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=NOBOROCK+Asakusa",
+      "memo": "位於墨田區吾妻橋，從 Wabi-Sabi House 步行約 8 分鐘可達，平日營業至 23:00，適合晚上輕鬆開爬。"
+    },
+    {
+      "id": "sp9",
+      "name": "B-PUMP 荻窪（抱石館）",
+      "region": "東京",
+      "priority": "backup",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=B-PUMP+Ogikubo",
+      "memo": "世界盃等級定線的超知名抱石聖地，若想安排一整天認真抱石非常推薦。"
+    },
+    {
+      "id": "sp10",
+      "name": "神田・御茶之水雪具街",
+      "region": "東京",
+      "priority": "backup",
+      "mapUrl": "",
+      "memo": "東京最大滑雪用品集散地，品牌齊全且可退稅，離 B-PUMP 秋葉原步行約 5 分鐘。"
+    },
+    {
+      "id": "sp11",
+      "name": "羽田機場 泉天空之湯",
+      "region": "機場周邊",
+      "priority": "must",
+      "mapUrl": "",
+      "memo": "直結羽田第3航廈，24小時溫泉湯屋。"
+    }
+  ],
+  "accommodations": [
+    {
+      "id": "acc1",
+      "dates": "1/22",
+      "name": "羽田機場",
+      "address": "東京都大田區羽田空港",
+      "phone": "",
+      "bookingNo": "",
+      "note": "00:50 (+1) HND 抵達後於機場休息"
+    },
+    {
+      "id": "acc2",
+      "dates": "1/23",
+      "name": "鎌倉住宿（plat hostel / Guest House Kam...）",
+      "address": "神奈川縣鎌倉市",
+      "phone": "",
+      "bookingNo": "",
+      "urgentTag": "1/28 之前取消",
+      "note": "plat hostel keikyu kamakura wave 須於 1/28 之前取消 / Guest House Kam..."
+    },
+    {
+      "id": "acc3",
+      "dates": "1/24 – 1/27",
+      "name": "Inamoto（越後湯澤 稻本旅館）",
+      "address": "新潟縣南魚沼郡湯澤町湯澤 2497",
+      "phone": "",
+      "bookingNo": "",
+      "note": "連住 4 晚，越後湯澤站步行約 2 分鐘"
+    },
+    {
+      "id": "acc4",
+      "dates": "1/28 – 1/29",
+      "name": "Wabi-Sabi House (Airbnb)",
+      "address": "4-chōme-21-4 Higashikomagata, Sumida City, Tokyo Prefecture 130-0005, Japan",
+      "phone": "",
+      "bookingNo": "Airbnb #1661217093593003826",
+      "airbnbUrl": "https://www.airbnb.com/rooms/1661217093593003826?adults=1&s=67&unique_share_id=b4fc4be9-9e54-430b-a507-c027c97942c5",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=4-ch%C5%8Dme-21-4+Higashikomagata%2C+Sumida+City%2C+Tokyo+130-0005%2C+Japan",
+      "note": "墨田區東駒形（近淺草／晴空塔），連住 2 晚"
+    },
+    {
+      "id": "acc5",
+      "dates": "1/30",
+      "name": "羽田機場湯屋（泉天空之湯）",
+      "address": "東京都大田區羽田空港 2-7-1",
+      "phone": "",
+      "bookingNo": "",
+      "note": "直結羽田第3航廈，隔日搭樂桃 MM859（05:45 HND T3 起飛）步行即達報到櫃檯！"
+    }
+  ],
+  "contacts": [
+    {
+      "id": "ct1",
+      "role": "滑雪教練",
+      "name": "待填入教練姓名",
+      "phone": "",
+      "note": "LINE ID / 集合地點"
+    },
+    {
+      "id": "ct2",
+      "role": "旅伴",
+      "name": "待填入旅伴姓名",
+      "phone": "",
+      "note": "緊急聯絡方式"
+    }
+  ]
+}
