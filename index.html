@@ -75,11 +75,11 @@
     .floating-tab.is-active svg {
       stroke-width: 2.25;
     }
-    /* 出發倒數卡片（呼應初雪霧藍極簡風格） */
+    /* 出發倒數膠囊（初雪霧藍極簡精簡版） */
     .countdown-card {
       background: rgba(255, 255, 255, 0.96);
       border: 1px solid rgba(224, 242, 254, 0.95);
-      box-shadow: 0 10px 28px -10px rgba(95, 150, 179, 0.22);
+      box-shadow: 0 4px 16px -6px rgba(95, 150, 179, 0.22);
     }
     .countdown-value {
       color: #5f96b3;
@@ -1311,25 +1311,43 @@
     let activeTab = 'itinerary';
     let selectedDayIndex = 0;
     let itineraryViewMode = 'single'; // 'single' | 'all'
+    let weatherPanelOpen = false;     // 天氣雪況連結面板收合狀態
     let packingFilter = 'all';        // 'all' | 'todo' | 'done'
     let spotRegionFilter = '全部';
     let linkCategoryFilter = '全部';
     let linkSearchQuery = '';
     let activeSkiGuideTab = 'bus';    // 'bus' | 'holic' | 'rental'
     let skiGuideOpen = false;
-    let hasPendingChanges = false;
-    let isPublishing = false;
     let liveWeather = null;
+    let countdownTimer = null;
+    let toastTimer = null;
+    let isPublishing = false;
 
-    // 深度複製工具
-    function cloneObj(obj) {
+    // 行程出發與返抵時間（台灣時間 +08:00，樂桃 MM860 / MM859）
+    const TRIP_DEPART_MS = new Date('2027-01-22T20:55:00+08:00').getTime();
+    const TRIP_RETURN_MS = new Date('2027-01-31T08:55:00+08:00').getTime();
+
+    // 404 舊雪況連結自動修復對照表
+    const FIXED_TENKI_URL = 'https://tenki.jp/season/ski/4/18/13122/index.html';
+    const FIXED_YUZAWA_SNOW_URL = 'https://www.town.yuzawa.lg.jp/soshikikarasagasu/chiikiseibibu/kensetsuka/4/2/3358.html';
+    const BROKEN_LINK_FIXES = {
+      'https://tenki.jp/season/ski/4/18/13122.html': FIXED_TENKI_URL,
+      'https://tenki.jp/season/ski/4/18/13122/': FIXED_TENKI_URL,
+      'https://tenki.jp/season/ski/4/18/13123.html': FIXED_TENKI_URL,
+      'https://tenki.jp/season/ski/4/18/13131.html': FIXED_TENKI_URL,
+      'https://www.yuzawa.lg.jp/soshikikarasagasu/chiikiseibibu/kensetsuka/4/2/3358.html': FIXED_YUZAWA_SNOW_URL,
+    };
+
+    // =========================================================================
+    // 5. 通用安全工具、複製、Toast 與 Modal 視窗
+    // =========================================================================
+    function cloneData(obj) {
       return JSON.parse(JSON.stringify(obj));
     }
 
-    // HTML 轉義工具（避免 XSS）
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -1337,129 +1355,67 @@
         .replace(/'/g, '&#39;');
     }
 
-    // 安全的網址驗證（僅允許 http/https）
     function safeUrl(url) {
-      try {
-        const trimmed = String(url || '').trim();
-        if (!trimmed) return '#';
-        const parsed = new URL(trimmed);
-        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-          return escapeHtml(parsed.href);
-        }
-        return '#';
-      } catch (e) {
-        return '#';
+      if (!url) return '#';
+      const trimmed = String(url).trim();
+      if (/^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed) || /^tel:/i.test(trimmed)) {
+        return escapeHtml(trimmed);
       }
+      return '#';
     }
 
-    // 過濾舊版重複的「住宿訂房」連結，並修復先前版本中 404 的雪況網址
-    function sanitizeState(data) {
-      const clean = data && typeof data === 'object' ? data : cloneObj(DEFAULT_DATA);
-      if (!Array.isArray(clean.days) || clean.days.length === 0) clean.days = cloneObj(DEFAULT_DATA.days);
-      if (!Array.isArray(clean.packing) || clean.packing.length === 0) clean.packing = cloneObj(DEFAULT_DATA.packing);
-      if (!Array.isArray(clean.expenses)) clean.expenses = cloneObj(DEFAULT_DATA.expenses);
-      if (!Array.isArray(clean.spots)) clean.spots = cloneObj(DEFAULT_DATA.spots);
-      // 修復先前版本中 404 的雪況網址（保留使用者其餘自訂連結）
-      const BROKEN_LINK_FIXES = {
-        'https://tenki.jp/season/ski/area/niigata/31518/10days.html': 'https://tenki.jp/season/ski/4/18/13122/index.html',
-        'https://www.yuzawa.lg.jp/': 'https://www.town.yuzawa.lg.jp/soshikikarasagasu/chiikiseibibu/kensetsuka/4/2/3358.html',
-      };
-      if (!Array.isArray(clean.links)) {
-        clean.links = cloneObj(DEFAULT_DATA.links);
-      } else {
-        clean.links = clean.links
-          .filter(l => l && l.category !== '住宿訂房')
-          .map(l => (BROKEN_LINK_FIXES[l.url] ? { ...l, url: BROKEN_LINK_FIXES[l.url] } : l));
+    function fixBrokenUrl(url) {
+      if (!url) return url;
+      const trimmed = String(url).trim();
+      if (BROKEN_LINK_FIXES[trimmed]) return BROKEN_LINK_FIXES[trimmed];
+      if (/^https?:\/\/www\.yuzawa\.lg\.jp\//i.test(trimmed)) {
+        return FIXED_YUZAWA_SNOW_URL;
       }
-      if (!Array.isArray(clean.accommodations)) clean.accommodations = cloneObj(DEFAULT_DATA.accommodations);
-      if (!Array.isArray(clean.contacts)) clean.contacts = cloneObj(DEFAULT_DATA.contacts);
-      if (!clean.exchangeRate || isNaN(Number(clean.exchangeRate))) clean.exchangeRate = 0.215;
-      return clean;
+      if (/^https?:\/\/tenki\.jp\/season\/ski\/4\/18\/13122(?!\/index\.html)/i.test(trimmed)) {
+        return FIXED_TENKI_URL;
+      }
+      return trimmed;
     }
 
-    function loadLocalState() {
-      try {
-        const raw = safeGetStorage(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.version === DATA_VERSION) {
-            return sanitizeState(parsed);
-          }
-        }
-      } catch (e) {
-        console.warn('讀取本機行程快取失敗，改用預設資料:', e);
-      }
-      return sanitizeState(cloneObj(DEFAULT_DATA));
-    }
-
-    function loadPackingChecks() {
-      try {
-        const raw = safeGetStorage(CHECKS_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') return parsed;
-        }
-      } catch (e) {
-        console.warn('讀取行李勾選狀態失敗:', e);
-      }
-      return {};
-    }
-
-    function saveLocalState(markDirty = true) {
-      state.version = DATA_VERSION;
-      state.updatedAt = new Date().toISOString();
-      safeSetStorage(STORAGE_KEY, JSON.stringify(state));
-      if (markDirty) {
-        hasPendingChanges = true;
-        updatePublishButton();
-      }
-    }
-
-    function savePackingChecks() {
-      safeSetStorage(CHECKS_KEY, JSON.stringify(packingChecks));
-    }
-
-    // 複製文字到剪貼簿（相容 iFrame 環境）
-    window.copyText = function(text, label = '網址') {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        const ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-        if (ok) {
-          showToast(`已複製${label}`, 'check');
-        } else {
-          showToast('無法自動複製，請手動長按網址', 'info');
-        }
-      } catch (e) {
-        showToast('無法自動複製，請手動長按網址', 'info');
-      }
-    };
-
-    // Toast 提示
-    let toastTimer = null;
-    function showToast(msg, icon = 'check-circle-2') {
-      const toast = document.getElementById('toast');
+    function showToast(message, icon = 'check-circle-2') {
+      const wrap = document.getElementById('toast');
       const box = document.getElementById('toast-msg');
-      if (!toast || !box) return;
-      box.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 text-sky-500 shrink-0"></i><span>${escapeHtml(msg)}</span>`;
-      if (window.lucide) lucide.createIcons();
-      toast.classList.remove('opacity-0', '-translate-y-2');
-      toast.classList.add('opacity-100', 'translate-y-0');
+      if (!wrap || !box) return;
+      box.innerHTML = `<i data-lucide="${escapeHtml(icon)}" class="w-4 h-4 text-sky-500 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      if (window.lucide) {
+        try { lucide.createIcons(); } catch (e) { /* ignore */ }
+      }
+      wrap.classList.remove('opacity-0');
+      wrap.classList.add('opacity-100');
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
-        toast.classList.remove('opacity-100', 'translate-y-0');
-        toast.classList.add('opacity-0', '-translate-y-2');
+        wrap.classList.remove('opacity-100');
+        wrap.classList.add('opacity-0');
       }, 2600);
     }
 
-    // Modal 控制
+    // 採用 document.execCommand('copy') 以相容沙盒 iFrame
+    window.copyText = function(text, label = '內容') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = String(text || '');
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) showToast(`已複製${label}`, 'copy');
+        else showToast(`無法自動複製${label}，請手動選取`, 'alert-circle');
+      } catch (err) {
+        console.warn('複製失敗:', err);
+        showToast(`無法自動複製${label}，請手動選取`, 'alert-circle');
+      }
+    };
+
     function openModal(html) {
       const backdrop = document.getElementById('modal-backdrop');
       const card = document.getElementById('modal-card');
@@ -1467,277 +1423,428 @@
       card.innerHTML = html;
       backdrop.classList.remove('hidden');
       backdrop.classList.add('flex');
-      if (window.lucide) lucide.createIcons();
+      document.body.style.overflow = 'hidden';
+      if (window.lucide) {
+        try { lucide.createIcons(); } catch (e) { /* ignore */ }
+      }
     }
 
-    window.closeModal = function() {
+    function closeModal() {
       const backdrop = document.getElementById('modal-backdrop');
+      const card = document.getElementById('modal-card');
       if (!backdrop) return;
       backdrop.classList.add('hidden');
       backdrop.classList.remove('flex');
-    };
-
-    window.handleBackdropClick = function(e) {
-      if (e.target && e.target.id === 'modal-backdrop') closeModal();
-    };
-
-    // =========================================================================
-    // 5. GitHub 一鍵發布更新 (data.json) 與自動讀取雲端新版
-    // =========================================================================
-    function detectGithubRepo() {
-      try {
-        const host = window.location.hostname || '';
-        const path = window.location.pathname || '';
-        if (host.endsWith('.github.io')) {
-          const owner = host.replace(/\.github\.io$/i, '');
-          const segs = path.split('/').filter(Boolean);
-          const repo = segs.length > 0 ? segs[0] : `${owner}.github.io`;
-          return { owner, repo, auto: true };
-        }
-        const saved = safeGetStorage(GH_META_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.owner && parsed.repo) return { owner: parsed.owner, repo: parsed.repo, auto: false };
-        }
-      } catch (e) { /* ignore */ }
-      return { owner: '', repo: '', auto: false };
+      if (card) card.innerHTML = '';
+      document.body.style.overflow = '';
     }
+    window.closeModal = closeModal;
+
+    function handleBackdropClick(e) {
+      if (e && e.target && e.target.id === 'modal-backdrop') {
+        closeModal();
+      }
+    }
+    window.handleBackdropClick = handleBackdropClick;
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // =========================================================================
+    // 6. 狀態驗證、本機存取與 GitHub 雲端同步
+    // =========================================================================
+    function sanitizeState(raw) {
+      const base = cloneData(DEFAULT_DATA);
+      if (!raw || typeof raw !== 'object') return base;
+
+      const merged = {
+        version: typeof raw.version === 'string' && raw.version ? raw.version : DATA_VERSION,
+        updatedAt: typeof raw.updatedAt === 'string' && raw.updatedAt ? raw.updatedAt : base.updatedAt,
+        exchangeRate: (typeof raw.exchangeRate === 'number' && raw.exchangeRate > 0) ? raw.exchangeRate : base.exchangeRate,
+        days: Array.isArray(raw.days) && raw.days.length > 0 ? raw.days : base.days,
+        packing: Array.isArray(raw.packing) ? raw.packing : base.packing,
+        expenses: Array.isArray(raw.expenses) ? raw.expenses : base.expenses,
+        spots: Array.isArray(raw.spots) ? raw.spots : base.spots,
+        links: Array.isArray(raw.links) ? raw.links : base.links,
+        accommodations: Array.isArray(raw.accommodations) ? raw.accommodations : base.accommodations,
+        contacts: Array.isArray(raw.contacts) ? raw.contacts : base.contacts,
+      };
+
+      // 移除重複的「住宿訂房」連結分類，並自動修復 404 雪況網址
+      merged.links = merged.links
+        .filter(lk => lk && lk.category !== '住宿訂房')
+        .map(lk => ({ ...lk, url: fixBrokenUrl(lk.url) }));
+
+      merged.days = merged.days.map(d => ({
+        ...d,
+        events: Array.isArray(d.events) ? d.events : [],
+        foodRecs: Array.isArray(d.foodRecs)
+          ? d.foodRecs.map(f => ({
+              ...f,
+              mapUrl: f.mapUrl ? fixBrokenUrl(f.mapUrl) : '',
+              sourceUrl: f.sourceUrl ? fixBrokenUrl(f.sourceUrl) : '',
+            }))
+          : [],
+      }));
+
+      merged.spots = merged.spots.map(sp => ({
+        ...sp,
+        mapUrl: sp.mapUrl ? fixBrokenUrl(sp.mapUrl) : '',
+      }));
+
+      merged.accommodations = merged.accommodations.map(acc => ({
+        ...acc,
+        url: acc.url ? fixBrokenUrl(acc.url) : '',
+      }));
+
+      return merged;
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = safeGetStorage(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return sanitizeState(parsed);
+        }
+      } catch (err) {
+        console.warn('讀取本機行程快取失敗，改用預設資料:', err);
+      }
+      return sanitizeState(cloneData(DEFAULT_DATA));
+    }
+
+    function saveLocalState(bumpTime = false) {
+      if (!state) return;
+      if (bumpTime) {
+        state.version = DATA_VERSION;
+        state.updatedAt = new Date().toISOString();
+      }
+      safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadPackingChecks() {
+      try {
+        const raw = safeGetStorage(CHECKS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.warn('讀取行李勾選紀錄失敗:', err);
+      }
+      return {};
+    }
+
+    function savePackingChecks() {
+      safeSetStorage(CHECKS_KEY, JSON.stringify(packingChecks || {}));
+    }
+
+    function updateNavBars() {
+      document.querySelectorAll('.floating-tab').forEach(btn => {
+        const key = btn.dataset.tab;
+        const meta = TAB_META[key];
+        if (!meta) return;
+        const active = key === activeTab;
+        btn.className = `floating-tab flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition ${
+          active ? 'is-active text-sky-600 font-bold' : 'text-slate-500 hover:text-sky-600 font-medium'
+        }`;
+        btn.setAttribute('aria-current', active ? 'page' : 'false');
+        btn.onclick = () => window.switchTab(key);
+        btn.innerHTML = `
+          <i data-lucide="${meta.icon}" class="w-5 h-5"></i>
+          <span class="text-[10px] leading-tight mt-0.5 whitespace-nowrap">${escapeHtml(meta.label)}</span>
+        `;
+      });
+    }
+
+    window.switchTab = function(tab) {
+      if (!TAB_META[tab]) return;
+      activeTab = tab;
+      renderApp();
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    };
 
     function updatePublishButton() {
       const btn = document.getElementById('publish-btn');
       const txt = document.getElementById('publish-btn-text');
       if (!btn || !txt) return;
-      if (isPublishing) {
-        btn.disabled = true;
-        btn.className = 'px-3.5 py-2 rounded-xl bg-sky-100 text-sky-700 font-semibold text-xs transition flex items-center gap-1.5 border border-sky-200/90 opacity-90 cursor-wait';
-        txt.textContent = '發布中...';
-      } else if (hasPendingChanges) {
-        btn.disabled = false;
-        btn.className = 'px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-sm border border-amber-300/60';
-        txt.textContent = '發布更新 •';
-      } else {
-        btn.disabled = false;
-        btn.className = 'px-3.5 py-2 rounded-xl bg-white hover:bg-sky-50 active:scale-95 text-sky-700 font-semibold text-xs transition flex items-center gap-1.5 border border-sky-200/90 shadow-sm';
-        txt.textContent = '發布更新';
+      btn.disabled = isPublishing;
+      btn.classList.toggle('opacity-70', isPublishing);
+      txt.textContent = isPublishing ? '發布中...' : '發布更新';
+    }
+
+    function detectGithubMeta() {
+      try {
+        const saved = JSON.parse(safeGetStorage(GH_META_KEY) || 'null');
+        if (saved && saved.owner && saved.repo) {
+          return { owner: String(saved.owner).trim(), repo: String(saved.repo).trim(), branch: String(saved.branch || '').trim() };
+        }
+      } catch (e) { /* ignore */ }
+
+      const host = window.location.hostname || '';
+      if (/\.github\.io$/i.test(host)) {
+        const owner = host.replace(/\.github\.io$/i, '');
+        const segs = (window.location.pathname || '/').split('/').filter(Boolean);
+        const repo = segs.length > 0 ? segs[0] : `${owner}.github.io`;
+        return { owner, repo, branch: '' };
       }
+      return null;
     }
 
     function utf8ToBase64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let binary = '';
-      for (let i = 0; i < bytes.length; i++) {
-        binary += String.fromCharCode(bytes[i]);
+      try {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+      } catch (e) {
+        return btoa(unescape(encodeURIComponent(str)));
       }
-      return btoa(binary);
     }
 
-    window.publishToGithub = async function() {
-      if (isPublishing) return;
-      const meta = detectGithubRepo();
-      const token = safeGetStorage(TOKEN_KEY) || '';
-      if (!token || !meta.owner || !meta.repo) {
-        openTokenModal(meta);
-        return;
-      }
-      await doPublishDataJson(meta.owner, meta.repo, token);
-    };
-
-    function openTokenModal(meta) {
-      const showRepoFields = !meta.auto;
+    function openPublishModal(meta, errorMsg = '') {
+      const savedToken = safeGetStorage(TOKEN_KEY) || '';
+      const isGhPages = /\.github\.io$/i.test(window.location.hostname || '');
+      const ownerVal = meta ? meta.owner : 'chmchen-m';
+      const repoVal = meta ? meta.repo : '2027_tokyo_trip';
       openModal(`
-        <form onsubmit="saveTokenAndPublish(event)" class="p-5 space-y-4">
+        <form onsubmit="saveTokenAndPublish(event)" class="p-5 space-y-3.5">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <h3 class="text-base font-bold text-slate-800">首次發布金鑰驗證</h3>
-              <p class="text-xs text-slate-500 mt-1">只需貼上一次 Fine-grained Token（權限：Contents Read & write），之後按一下按鈕就會直接一鍵更新！</p>
+              <h3 class="text-base font-bold text-slate-800">設定 GitHub 同步金鑰</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">僅保存在這台裝置中，用於將最新行程與連結推送至 <strong>data.json</strong>。</p>
             </div>
             <button type="button" onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
-          ${showRepoFields ? `
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">GitHub 帳號</label>
-                <input id="gh-owner-input" type="text" required value="${escapeHtml(meta.owner || 'chmchen-m')}" placeholder="chmchen-m" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">專案名稱</label>
-                <input id="gh-repo-input" type="text" required value="${escapeHtml(meta.repo || '2027_tokyo_trip')}" placeholder="2027_tokyo_trip" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
-              </div>
+
+          ${errorMsg ? `<div class="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-3 py-2 text-xs leading-relaxed">${escapeHtml(errorMsg)}</div>` : ''}
+          ${!isGhPages ? `<div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2 text-[11px] leading-relaxed">提醒：目前並非正式 GitHub Pages 網域，建議在部署好的 <strong>github.io</strong> 網址上再按發布更新。</div>` : ''}
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">GitHub 帳號</label>
+              <input name="owner" type="text" required value="${escapeHtml(ownerVal)}" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
             </div>
-          ` : `<div class="text-xs bg-sky-50 text-sky-800 border border-sky-200/70 rounded-xl px-3 py-2">自動偵測專案：<strong>${escapeHtml(meta.owner)}/${escapeHtml(meta.repo)}</strong></div>`}
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Fine-grained Personal Access Token</label>
-            <input id="gh-token-input" type="password" required placeholder="github_pat_..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300 font-mono" />
-            <p class="text-[11px] text-emerald-700 mt-1.5 flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i>金鑰僅儲存在這台裝置的瀏覽器中，絕不會上傳。</p>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">專案名稱</label>
+              <input name="repo" type="text" required value="${escapeHtml(repoVal)}" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
+            </div>
           </div>
-          <div class="flex justify-end gap-2 pt-1">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100">取消</button>
-            <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 shadow-sm">儲存並發布</button>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Fine-grained Token（需 Contents: Read and write）</label>
+            <input name="token" type="password" required value="${escapeHtml(savedToken)}" placeholder="github_pat_..." class="w-full px-3 py-2 text-sm font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-2">
+            ${savedToken ? `<button type="button" onclick="clearSavedGithubToken()" class="text-xs font-medium text-rose-500 hover:underline">清除已存金鑰</button>` : '<span></span>'}
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100">取消</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 shadow-sm">儲存並發布</button>
+            </div>
           </div>
         </form>
       `);
     }
 
-    window.saveTokenAndPublish = async function(e) {
-      e.preventDefault();
-      const meta = detectGithubRepo();
-      const ownerInput = document.getElementById('gh-owner-input');
-      const repoInput = document.getElementById('gh-repo-input');
-      const tokenInput = document.getElementById('gh-token-input');
-      const owner = (ownerInput ? ownerInput.value : meta.owner).trim();
-      const repo = (repoInput ? repoInput.value : meta.repo).trim();
-      const token = (tokenInput ? tokenInput.value : '').trim();
-      if (!owner || !repo || !token) return;
-      safeSetStorage(TOKEN_KEY, token);
-      if (!meta.auto) safeSetStorage(GH_META_KEY, JSON.stringify({ owner, repo }));
+    window.clearSavedGithubToken = function() {
+      safeRemoveStorage(TOKEN_KEY);
+      safeRemoveStorage(GH_META_KEY);
       closeModal();
-      await doPublishDataJson(owner, repo, token);
+      showToast('已清除本機 GitHub 金鑰', 'trash-2');
     };
 
-    async function doPublishDataJson(owner, repo, token) {
+    window.saveTokenAndPublish = function(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const owner = String(fd.get('owner') || '').trim();
+      const repo = String(fd.get('repo') || '').trim();
+      const token = String(fd.get('token') || '').trim();
+      if (!owner || !repo || !token) return;
+      safeSetStorage(GH_META_KEY, JSON.stringify({ owner, repo, branch: '' }));
+      safeSetStorage(TOKEN_KEY, token);
+      closeModal();
+      window.publishToGithub();
+    };
+
+    window.publishToGithub = async function() {
+      if (isPublishing) return;
+      const meta = detectGithubMeta();
+      const token = (safeGetStorage(TOKEN_KEY) || '').trim();
+      if (!meta || !token) {
+        openPublishModal(meta);
+        return;
+      }
+
       isPublishing = true;
       updatePublishButton();
+
       try {
-        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/data.json`;
-        let existingSha = null;
-        const getRes = await fetch(apiUrl, {
-          headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' }
-        });
-        if (getRes.ok) {
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(meta.owner)}/${encodeURIComponent(meta.repo)}/contents/data.json`;
+        const headers = {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json',
+        };
+
+        // 1. 先查詢既有 data.json 的 sha
+        let sha;
+        const getRes = await fetch(apiUrl, { headers, cache: 'no-store' });
+        if (getRes.status === 200) {
           const getData = await getRes.json();
-          existingSha = getData.sha || null;
+          sha = getData.sha;
         } else if (getRes.status === 401 || getRes.status === 403) {
-          safeRemoveStorage(TOKEN_KEY);
-          showToast('金鑰無效或權限不足，請重新貼上', 'alert-circle');
-          isPublishing = false;
-          updatePublishButton();
-          openTokenModal(detectGithubRepo());
+          openPublishModal(meta, 'GitHub Token 驗證失敗或權限不足，請確認已開啟 Contents: Read and write。');
           return;
+        } else if (getRes.status !== 404) {
+          throw new Error(`讀取雲端檔案失敗（HTTP ${getRes.status}）`);
         }
 
-        state.version = DATA_VERSION;
-        state.updatedAt = new Date().toISOString();
-        const jsonStr = JSON.stringify(state, null, 2);
+        // 2. 更新時間戳記並推送至 GitHub
+        saveLocalState(true);
         const body = {
           message: `Update trip data (${new Date().toLocaleString('zh-TW', { hour12: false })})`,
-          content: utf8ToBase64(jsonStr),
-          branch: 'main'
+          content: utf8ToBase64(JSON.stringify(state, null, 2)),
         };
-        if (existingSha) body.sha = existingSha;
+        if (sha) body.sha = sha;
+        if (meta.branch) body.branch = meta.branch;
 
         const putRes = await fetch(apiUrl, {
           method: 'PUT',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(body)
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
         });
 
-        if (!putRes.ok) {
-          const errText = await putRes.text();
-          console.error('GitHub PUT 失敗:', putRes.status, errText);
-          if (putRes.status === 401 || putRes.status === 403) {
-            safeRemoveStorage(TOKEN_KEY);
-            openTokenModal(detectGithubRepo());
-          }
-          showToast(`發布失敗（${putRes.status}），請確認專案權限`, 'alert-circle');
-        } else {
-          hasPendingChanges = false;
-          safeSetStorage(STORAGE_KEY, JSON.stringify(state));
-          showToast('已發布更新！約 30–60 秒後旅伴重整可見', 'cloud-check');
+        if (putRes.status === 401 || putRes.status === 403) {
+          openPublishModal(meta, 'GitHub 寫入權限不足，請重新確認 Fine-grained Token 設定。');
+          return;
         }
+        if (putRes.status === 409) {
+          showToast('雲端剛有新變更，請稍後再按一次發布', 'alert-circle');
+          return;
+        }
+        if (!putRes.ok) {
+          throw new Error(`發布失敗（HTTP ${putRes.status}）`);
+        }
+
+        showToast('已發布更新！約 30–60 秒後旅伴重整可見', 'cloud-upload');
       } catch (err) {
-        console.error('發布過程發生錯誤:', err);
-        showToast('網路連線失敗，請稍後再試', 'wifi-off');
+        console.error('發布至 GitHub 失敗:', err);
+        showToast(err && err.message ? err.message : '發布失敗，請檢查網路或金鑰', 'alert-circle');
       } finally {
         isPublishing = false;
         updatePublishButton();
       }
-    }
+    };
 
-    // 開啟正式網站時自動比對雲端 data.json（若有較新版本則更新）
     async function fetchCloudDataIfNewer() {
+      // 僅在正式 GitHub Pages 網域下主動拉取 ./data.json，避免沙盒預覽出現 404
+      if (!/\.github\.io$/i.test(window.location.hostname || '')) return;
       try {
-        if (!/^https?:$/i.test(window.location.protocol)) return;
         const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
-        const cloud = await res.json();
-        if (!cloud || !cloud.updatedAt) return;
-        const localTime = Date.parse(state.updatedAt || '1970-01-01');
-        const cloudTime = Date.parse(cloud.updatedAt);
-        if (!isNaN(cloudTime) && cloudTime > localTime && !hasPendingChanges) {
-          state = sanitizeState(cloud);
-          safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+        const cloudRaw = await res.json();
+        const cloud = sanitizeState(cloudRaw);
+        const cloudTime = Date.parse(cloud.updatedAt || '') || 0;
+        const localTime = Date.parse((state && state.updatedAt) || '') || 0;
+        if (cloudTime > localTime) {
+          state = cloud;
+          saveLocalState(false);
           renderApp();
-          showToast('已自動同步最新雲端行程', 'refresh-cw');
+          showToast('已同步雲端最新行程資料', 'refresh-cw');
         }
-      } catch (e) {
-        // 尚無 data.json 或預覽沙盒環境時安靜略過
+      } catch (err) {
+        console.warn('同步雲端 data.json 略過:', err);
       }
     }
 
     // =========================================================================
-    // 6. Open-Meteo 即時氣溫與雪況預報模組（本機快取 30 分鐘）
+    // 7. Open-Meteo 即時天氣與雪況預報
     // =========================================================================
+    async function fetchOpenMeteoPoint(lat, lon) {
+      const base = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&timezone=Asia%2FTokyo&forecast_days=16`;
+      const res = await fetch(`${base}&current=temperature_2m,weather_code,snow_depth`);
+      if (res.ok) return res.json();
+      const fallback = await fetch(`${base}&current=temperature_2m,weather_code`);
+      if (!fallback.ok) throw new Error(`HTTP ${fallback.status}`);
+      return fallback.json();
+    }
+
     async function fetchLiveWeather() {
+      // 先嘗試讀取 30 分鐘內的快取，避免重複請求
       try {
         const cachedRaw = safeGetStorage(WEATHER_KEY);
         if (cachedRaw) {
           const cached = JSON.parse(cachedRaw);
-          if (cached && cached.ts && Date.now() - cached.ts < 30 * 60 * 1000) {
+          if (cached && cached.data && cached.fetchedAt) {
             liveWeather = cached.data;
-            renderApp();
-            return;
+            if (activeTab === 'itinerary') renderApp();
+            if (Date.now() - cached.fetchedAt < 30 * 60 * 1000) return;
           }
         }
-        const yzUrl = 'https://api.open-meteo.com/v1/forecast?latitude=36.9355&longitude=138.8095&current=temperature_2m,weather_code,snow_depth&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&timezone=Asia%2FTokyo&forecast_days=16';
-        const tkUrl = 'https://api.open-meteo.com/v1/forecast?latitude=35.6762&longitude=139.6503&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=16';
-        const [yzRes, tkRes] = await Promise.all([fetch(yzUrl), fetch(tkUrl)]);
-        if (!yzRes.ok || !tkRes.ok) return;
-        const [yuzawa, tokyo] = await Promise.all([yzRes.json(), tkRes.json()]);
+      } catch (e) { /* ignore */ }
+
+      try {
+        const [yuzawa, tokyo] = await Promise.all([
+          fetchOpenMeteoPoint(36.9353, 138.8092),
+          fetchOpenMeteoPoint(35.6762, 139.6503),
+        ]);
         liveWeather = { yuzawa, tokyo };
-        safeSetStorage(WEATHER_KEY, JSON.stringify({ ts: Date.now(), data: liveWeather }));
+        safeSetStorage(WEATHER_KEY, JSON.stringify({ fetchedAt: Date.now(), data: liveWeather }));
         if (activeTab === 'itinerary') renderApp();
-      } catch (e) {
-        // 離線或 API 限流時自動退回歷年參考值
+      } catch (err) {
+        console.warn('即時天氣讀取失敗（改顯示歷年參考）:', err);
       }
     }
 
     function getDayWeatherInfo(dayId) {
-      const meta = DAY_WEATHER_META[dayId] || DAY_WEATHER_META.day1;
-      const fallback = {
-        ...meta,
-        isLive: false,
-        snowCm: null,
-        sourceText: '歷年同期參考',
+      const meta = DAY_WEATHER_META[dayId] || {
+        area: '日本', isoDate: '', latKey: 'tokyo', icon: '🌤️', cond: '晴冷', low: 2, high: 10, pop: 20, tip: '', isYuzawa: false
       };
-      if (!liveWeather) return fallback;
-      const loc = liveWeather[meta.latKey];
-      if (!loc || !loc.daily || !Array.isArray(loc.daily.time)) return fallback;
-      const idx = loc.daily.time.indexOf(meta.isoDate);
-      if (idx === -1) return fallback;
-      const wCode = loc.daily.weather_code ? loc.daily.weather_code[idx] : null;
-      const wmo = (wCode !== null && WMO_MAP[wCode]) ? WMO_MAP[wCode] : { icon: meta.icon, text: meta.cond };
-      const snowVal = (loc.daily.snowfall_sum && typeof loc.daily.snowfall_sum[idx] === 'number')
-        ? Math.round(loc.daily.snowfall_sum[idx] * 10) / 10
-        : null;
-      return {
-        ...meta,
-        icon: wmo.icon,
-        cond: wmo.text,
-        low: Math.round(loc.daily.temperature_2m_min[idx]),
-        high: Math.round(loc.daily.temperature_2m_max[idx]),
-        pop: loc.daily.precipitation_probability_max && loc.daily.precipitation_probability_max[idx] !== null
-          ? Math.round(loc.daily.precipitation_probability_max[idx])
-          : meta.pop,
-        snowCm: snowVal,
-        isLive: true,
-        sourceText: '即時預報',
-      };
+      const point = liveWeather && liveWeather[meta.latKey] ? liveWeather[meta.latKey] : null;
+      const daily = point && point.daily && Array.isArray(point.daily.time) ? point.daily : null;
+      if (daily && meta.isoDate) {
+        const idx = daily.time.indexOf(meta.isoDate);
+        if (idx >= 0) {
+          const code = daily.weather_code ? daily.weather_code[idx] : null;
+          const wmo = code !== null && WMO_MAP[code] ? WMO_MAP[code] : null;
+          const snowCm = (daily.snowfall_sum && typeof daily.snowfall_sum[idx] === 'number')
+            ? Math.round(daily.snowfall_sum[idx])
+            : null;
+          return {
+            ...meta,
+            isLive: true,
+            icon: wmo ? wmo.icon : meta.icon,
+            cond: wmo ? wmo.text : meta.cond,
+            low: Math.round(Number(daily.temperature_2m_min[idx])),
+            high: Math.round(Number(daily.temperature_2m_max[idx])),
+            pop: (daily.precipitation_probability_max && typeof daily.precipitation_probability_max[idx] === 'number')
+              ? Math.round(daily.precipitation_probability_max[idx])
+              : meta.pop,
+            snowCm,
+          };
+        }
+      }
+      return { ...meta, isLive: false, snowCm: null };
     }
 
+    // 切換天氣與雪況連結展開面板（直接更新 DOM 避免整頁重繪）
+    window.toggleWeatherPanel = function() {
+      weatherPanelOpen = !weatherPanelOpen;
+      const panel = document.getElementById('weather-links-panel');
+      const btn = document.getElementById('weather-toggle-btn');
+      const chevron = document.getElementById('weather-toggle-chevron');
+      if (panel) panel.classList.toggle('hidden', !weatherPanelOpen);
+      if (btn) btn.setAttribute('aria-expanded', weatherPanelOpen ? 'true' : 'false');
+      if (chevron) chevron.classList.toggle('rotate-180', weatherPanelOpen);
+    };
+
+    // 單列精簡控制列（整合即時天氣 toggle 與單日／全部切換）
     function renderLiveSnowBanner() {
       const yzCur = liveWeather && liveWeather.yuzawa && liveWeather.yuzawa.current ? liveWeather.yuzawa.current : null;
       const tkCur = liveWeather && liveWeather.tokyo && liveWeather.tokyo.current ? liveWeather.tokyo.current : null;
@@ -1748,302 +1855,262 @@
         : null;
 
       return `
-        <div class="bg-gradient-to-r from-white via-sky-50/70 to-cyan-50/55 border border-sky-200/70 rounded-2xl p-3.5 sm:px-4 shadow-sm space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-600 border border-sky-200/80 flex items-center justify-center shrink-0">
-                <i data-lucide="cloud-snow" class="w-4 h-4"></i>
+        <div class="bg-white/95 border border-sky-200/70 rounded-2xl px-2 sm:px-3 py-1.5 shadow-sm">
+          <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+            <!-- 左側：即時氣溫與雪況展開 toggle -->
+            <button id="weather-toggle-btn" type="button" onclick="toggleWeatherPanel()" aria-expanded="${weatherPanelOpen ? 'true' : 'false'}" title="點擊展開雪況連結與預報說明" class="min-w-0 flex items-center gap-1 sm:gap-2 px-1.5 sm:px-2 py-1 rounded-xl hover:bg-sky-50/80 active:scale-[0.99] text-[11px] sm:text-xs text-slate-700 transition">
+              <span class="min-w-0 flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+                <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                  <span>${yzWmo ? yzWmo.icon : '❄️'}</span>
+                  <span class="font-medium"><span class="hidden sm:inline">越後</span>湯澤</span>
+                  <strong class="font-mono text-sky-800">${yzCur ? `${Math.round(Number(yzCur.temperature_2m))}°` : '--°'}<span class="hidden sm:inline">C</span></strong>
+                  ${snowDepthCm !== null ? `<span class="text-sky-600 font-semibold"><span class="hidden sm:inline">積雪 </span>${snowDepthCm}<span class="hidden sm:inline"> </span>cm</span>` : ''}
+                </span>
+                <span class="text-slate-300 select-none">·</span>
+                <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                  <span>${tkWmo ? tkWmo.icon : '🌤️'}</span>
+                  <span class="font-medium">東京</span>
+                  <strong class="font-mono text-sky-800">${tkCur ? `${Math.round(Number(tkCur.temperature_2m))}°` : '--°'}<span class="hidden sm:inline">C</span></strong>
+                </span>
               </span>
-              <div class="text-xs sm:text-sm font-bold text-slate-800 truncate">即時天氣與雪況快報</div>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 text-xs">
-              <span class="px-2.5 py-1 rounded-xl bg-white border border-cyan-200/80 text-slate-700 font-medium inline-flex items-center gap-1.5">
-                <span>${yzWmo ? yzWmo.icon : '❄️'}</span>
-                <span>越後湯澤</span>
-                <strong class="font-mono text-sky-800">${yzCur ? `${Math.round(Number(yzCur.temperature_2m))}°C` : '--°C'}</strong>
-                ${snowDepthCm !== null ? `<span class="text-[11px] text-sky-700 font-semibold">積雪 ${snowDepthCm} cm</span>` : ''}
-              </span>
-              <span class="px-2.5 py-1 rounded-xl bg-white border border-sky-200/80 text-slate-700 font-medium inline-flex items-center gap-1.5">
-                <span>${tkWmo ? tkWmo.icon : '🌤️'}</span>
-                <span>東京</span>
-                <strong class="font-mono text-sky-800">${tkCur ? `${Math.round(Number(tkCur.temperature_2m))}°C` : '--°C'}</strong>
-              </span>
+              <i id="weather-toggle-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${weatherPanelOpen ? 'rotate-180' : ''}"></i>
+            </button>
+
+            <!-- 右側：單日／全部 精簡分段 toggle -->
+            <div class="bg-sky-50/90 border border-sky-100 p-0.5 rounded-full flex items-center shrink-0" role="group" aria-label="檢視模式">
+              <button type="button" onclick="setItineraryViewMode('single')" class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-semibold transition whitespace-nowrap ${itineraryViewMode === 'single' ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-500 hover:text-sky-700'}">
+                單日
+              </button>
+              <button type="button" onclick="setItineraryViewMode('all')" class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-semibold transition whitespace-nowrap ${itineraryViewMode === 'all' ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-500 hover:text-sky-700'}">
+                全部
+              </button>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2 text-[11px]">
-            <a href="https://ishiuchi.or.jp/winter/" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-sky-700 border border-sky-200/80 font-medium inline-flex items-center gap-1 transition">
+
+          <!-- 展開後顯示的雪況連結與提醒 -->
+          <div id="weather-links-panel" class="${weatherPanelOpen ? '' : 'hidden'} mt-2 pt-2 border-t border-sky-100/80 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <a href="https://ishiuchi.or.jp/winter/" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-sky-50/70 hover:bg-sky-100 text-sky-700 border border-sky-200/70 font-medium inline-flex items-center gap-1 transition">
               <i data-lucide="video" class="w-3 h-3"></i><span>石打丸山即時影像</span>
             </a>
-            <a href="https://tenki.jp/season/ski/4/18/13122/index.html" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-sky-700 border border-sky-200/80 font-medium inline-flex items-center gap-1 transition">
+            <a href="https://tenki.jp/season/ski/4/18/13122/index.html" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-sky-50/70 hover:bg-sky-100 text-sky-700 border border-sky-200/70 font-medium inline-flex items-center gap-1 transition">
               <i data-lucide="cloud-sun" class="w-3 h-3"></i><span>tenki.jp 2 週雪況</span>
             </a>
-            <a href="https://www.town.yuzawa.lg.jp/soshikikarasagasu/chiikiseibibu/kensetsuka/4/2/3358.html" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-sky-700 border border-sky-200/80 font-medium inline-flex items-center gap-1 transition">
+            <a href="https://www.town.yuzawa.lg.jp/soshikikarasagasu/chiikiseibibu/kensetsuka/4/2/3358.html" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-sky-50/70 hover:bg-sky-100 text-sky-700 border border-sky-200/70 font-medium inline-flex items-center gap-1 transition">
               <i data-lucide="snowflake" class="w-3 h-3"></i><span>湯澤町積雪情報</span>
             </a>
-            <span class="text-slate-400 ml-auto hidden sm:inline">出發前 16 天內自動切換每日即時預報</span>
+            <span class="text-slate-400 sm:ml-auto">MM860/859・出發前 16 天內自動切換即時預報</span>
           </div>
         </div>
       `;
     }
 
     // 出發倒數模組（鎖定 MM860 桃園起飛時間：2027/01/22 20:55 +08:00）
-    const TRIP_START_MS = Date.parse('2027-01-22T20:55:00+08:00');
-    const TRIP_END_MS = Date.parse('2027-01-31T08:55:00+08:00');
-    let countdownTimer = null;
-
-    function getCountdownDisplay() {
+    function getCountdownInfo() {
       const now = Date.now();
-      if (now < TRIP_START_MS) {
-        const totalMins = Math.max(0, Math.floor((TRIP_START_MS - now) / 60000));
-        const days = Math.floor(totalMins / (60 * 24));
-        const hours = Math.floor((totalMins % (60 * 24)) / 60);
-        const mins = totalMins % 60;
-        return {
-          label: '距離出發還有',
-          value: `${days} 天 ${String(hours).padStart(2, '0')} 時 ${String(mins).padStart(2, '0')} 分`,
-          sub: 'MM860・2027/01/22 20:55 桃園起飛'
-        };
+      if (now < TRIP_DEPART_MS) {
+        const diff = TRIP_DEPART_MS - now;
+        const days = Math.floor(diff / 86400000);
+        const hours = Math.floor((diff % 86400000) / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        return { label: '距離出發還有', value: `${days} 天 ${hours} 時 ${mins} 分` };
       }
-      if (now <= TRIP_END_MS) {
-        const startDayMs = Date.parse('2027-01-22T00:00:00+08:00');
-        const currentDayNum = Math.min(10, Math.max(1, Math.floor((now - startDayMs) / (24 * 60 * 60 * 1000)) + 1));
-        return {
-          label: '旅程進行中',
-          value: `DAY ${currentDayNum} / 10`,
-          sub: '東京・越後湯澤滑雪之旅'
-        };
+      if (now <= TRIP_RETURN_MS) {
+        const startDay = new Date('2027-01-22T00:00:00+08:00').getTime();
+        const dayIdx = Math.min(10, Math.max(1, Math.floor((now - startDay) / 86400000) + 1));
+        return { label: '旅程進行中', value: `DAY ${dayIdx} / 10` };
       }
-      return {
-        label: '旅程圓滿結束',
-        value: '2027 東京滑雪回憶',
-        sub: '2027/01/22 – 01/31 ・ 10 天 9 夜'
-      };
+      return { label: '2027 東京・越後湯澤滑雪之旅', value: '旅程圓滿結束' };
     }
 
     function renderCountdownCard() {
-      const cd = getCountdownDisplay();
+      const info = getCountdownInfo();
       return `
-        <div class="countdown-card rounded-[26px] px-5 py-5 sm:py-6 text-center animate-fade-in">
-          <div id="countdown-label" class="text-xs sm:text-sm font-medium text-slate-500 tracking-wide">${escapeHtml(cd.label)}</div>
-          <div id="countdown-value" class="countdown-value text-[26px] sm:text-[32px] font-bold tracking-wide leading-tight mt-1.5">${escapeHtml(cd.value)}</div>
-          <div id="countdown-sub" class="text-[11px] text-slate-400 mt-1.5">${escapeHtml(cd.sub)}</div>
+        <div class="flex justify-center animate-fade-in">
+          <div class="countdown-card inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-full px-3.5 py-1.5">
+            <i data-lucide="plane-takeoff" class="w-3.5 h-3.5 text-sky-500 shrink-0"></i>
+            <span id="countdown-label" class="text-[11px] sm:text-xs font-medium text-slate-500">${escapeHtml(info.label)}</span>
+            <span id="countdown-value" class="countdown-value text-xs sm:text-sm font-bold tracking-tight whitespace-nowrap">${escapeHtml(info.value)}</span>
+          </div>
         </div>
       `;
     }
 
     function updateCountdownUI() {
       const labelEl = document.getElementById('countdown-label');
-      const valueEl = document.getElementById('countdown-value');
-      const subEl = document.getElementById('countdown-sub');
-      if (!labelEl || !valueEl || !subEl) return;
-      const cd = getCountdownDisplay();
-      labelEl.textContent = cd.label;
-      valueEl.textContent = cd.value;
-      subEl.textContent = cd.sub;
+      const valEl = document.getElementById('countdown-value');
+      if (!labelEl || !valEl) return;
+      const info = getCountdownInfo();
+      labelEl.textContent = info.label;
+      valEl.textContent = info.value;
     }
 
     // =========================================================================
-    // 7. 導覽分頁控制
+    // 8. 行程分頁單日卡片渲染與切換
     // =========================================================================
-    window.switchTab = function(tab) {
-      if (!TAB_META[tab]) return;
-      activeTab = tab;
-      renderApp();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    // 同步渲染底部懸浮膠囊分頁（選中呈現柔和雪藍，未選中為沉穩冷灰）
-    function updateNavBars() {
-      document.querySelectorAll('.floating-tab').forEach(btn => {
-        const key = btn.dataset.tab;
-        const meta = TAB_META[key];
-        const isActive = activeTab === key;
-        btn.setAttribute('aria-current', isActive ? 'page' : 'false');
-        btn.className = `floating-tab flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full transition-all duration-200 active:scale-95 ${
-          isActive
-            ? 'is-active text-sky-600 font-bold'
-            : 'text-slate-500 hover:text-slate-700 hover:bg-sky-50/60 font-medium'
-        }`;
-        btn.innerHTML = `<i data-lucide="${meta.icon}" class="w-[19px] h-[19px] sm:w-5 sm:h-5"></i><span class="text-[10px] sm:text-[11px] leading-tight tracking-tight whitespace-nowrap">${meta.label}</span>`;
-        btn.onclick = () => switchTab(key);
-      });
-    }
-
-    // =========================================================================
-    // 8. 行程分頁渲染與 CRUD
-    // =========================================================================
-    window.selectDay = function(idx) {
-      selectedDayIndex = Math.max(0, Math.min(state.days.length - 1, idx));
-      renderApp();
-    };
-
     window.setItineraryViewMode = function(mode) {
-      itineraryViewMode = mode;
+      itineraryViewMode = mode === 'all' ? 'all' : 'single';
+      renderApp();
+    };
+
+    window.selectDay = function(idx) {
+      if (idx < 0 || idx >= state.days.length) return;
+      selectedDayIndex = idx;
       renderApp();
     };
 
     function renderDayCard(day, dayIdx) {
-      const weather = getDayWeatherInfo(day.id);
+      if (!day) return '';
+      const w = getDayWeatherInfo(day.id);
       const events = Array.isArray(day.events) ? day.events : [];
-      const foodRecs = Array.isArray(day.foodRecs) ? day.foodRecs : [];
+      const foods = Array.isArray(day.foodRecs) ? day.foodRecs : [];
 
       return `
-        <section class="bg-white rounded-2xl shadow-sm shadow-sky-100/60 border border-sky-100 overflow-hidden mb-5 animate-fade-in">
-          <!-- 單日卡片雪霧藍標題列 -->
-          <div class="bg-gradient-to-r from-sky-100/90 via-sky-50 to-white text-slate-800 border-b border-sky-100 px-4 py-3.5 sm:px-5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-800 border border-sky-200/80 text-xs font-bold tracking-wide">DAY ${day.dayNum}</span>
-                <span class="text-sm font-semibold text-sky-700">${escapeHtml(day.date)} (${escapeHtml(day.weekday)})</span>
-                ${day.tag ? `<span class="px-2 py-0.5 rounded-full bg-white/90 text-sky-700 text-[11px] font-medium border border-sky-200/80">${escapeHtml(day.tag)}</span>` : ''}
+        <article class="bg-white rounded-3xl border border-sky-100 shadow-sm overflow-hidden animate-fade-in">
+          <!-- 單日標題與天氣資訊 -->
+          <div class="bg-gradient-to-br from-white via-sky-50/85 to-cyan-50/65 px-4 sm:px-5 py-4 border-b border-sky-100/90 space-y-2.5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full bg-sky-500 text-white text-[10px] font-bold tracking-wider">DAY ${day.dayNum}</span>
+                  <span class="text-xs font-bold text-slate-700">${escapeHtml(day.date)}（${escapeHtml(day.weekday)}）</span>
+                  ${day.tag ? `<span class="px-2 py-0.5 rounded-full bg-white/90 text-sky-700 border border-sky-200/80 text-[10px] font-semibold">${escapeHtml(day.tag)}</span>` : ''}
+                  ${day.location ? `<span class="text-[11px] text-slate-500 inline-flex items-center gap-0.5"><i data-lucide="map-pin" class="w-3 h-3 text-sky-500"></i>${escapeHtml(day.location)}</span>` : ''}
+                </div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-800 mt-1.5 leading-snug">${escapeHtml(day.title)}</h2>
               </div>
-              <button type="button" onclick="openEventModal(${dayIdx})" class="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-50 text-sky-700 border border-sky-200/90 shadow-sm text-xs font-semibold flex items-center gap-1 transition">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>新增行程</span>
-              </button>
-            </div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-800 mt-2">${escapeHtml(day.title)}</h2>
-          </div>
 
-          <!-- 住宿資訊列 -->
-          <div class="bg-white/80 border-b border-slate-100 px-4 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-1.5 text-slate-600 min-w-0">
-              <i data-lucide="bed-double" class="w-4 h-4 text-sky-500 shrink-0"></i>
-              <span class="font-medium text-slate-700 break-words">${escapeHtml(day.accommodation || '未設定住宿')}</span>
-            </div>
-            <span class="text-[11px] text-slate-400 shrink-0 flex items-center gap-1">
-              <i data-lucide="map-pin" class="w-3 h-3"></i>${escapeHtml(day.location || '')}
-            </span>
-          </div>
-
-          <!-- 當地氣溫預報與雪況條 -->
-          <div class="px-4 py-3 sm:px-5 border-b border-slate-100 ${weather.isYuzawa ? 'bg-sky-50/55' : 'bg-slate-50/40'}">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5">
-                <span class="text-2xl leading-none">${weather.icon}</span>
-                <div>
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-xs font-bold text-slate-700">${escapeHtml(weather.area)}</span>
-                    <span class="text-xs text-slate-500">${escapeHtml(weather.cond)}</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${
-                      weather.isLive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-slate-500 border-slate-200'
-                    }">${escapeHtml(weather.sourceText)}</span>
-                  </div>
-                  <div class="text-[11px] text-slate-600 mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                    <span>氣溫 <strong class="font-mono text-sky-700">${weather.low}°C</strong> ～ <strong class="font-mono text-rose-500">${weather.high}°C</strong></span>
-                    <span>降雪/雨率 <strong class="font-mono">${weather.pop}%</strong></span>
-                    ${weather.snowCm !== null && weather.isYuzawa ? `<span class="text-sky-700 font-semibold">預報降雪 ${weather.snowCm} cm</span>` : (weather.snowRef ? `<span class="text-sky-700 font-medium">${escapeHtml(weather.snowRef)}</span>` : '')}
-                  </div>
+              <!-- 單日氣溫與雪況小卡 -->
+              <div class="bg-white/90 border border-sky-100 rounded-2xl px-3 py-2 text-[11px] shadow-sm shrink-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-base leading-none">${w.icon}</span>
+                  <span class="font-bold text-slate-800 font-mono">${w.low}° / ${w.high}°C</span>
+                  <span class="text-slate-500">${escapeHtml(w.cond)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[9px] font-semibold">${w.isLive ? '即時' : '參考'}</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
+                  <span>降水 ${w.pop}%</span>
+                  ${w.isLive && w.snowCm !== null && w.snowCm > 0 ? `<span class="text-sky-600 font-semibold">降雪 ${w.snowCm} cm</span>` : (w.snowRef ? `<span class="text-sky-600 font-semibold">${escapeHtml(w.snowRef)}</span>` : '')}
                 </div>
               </div>
             </div>
-            <p class="text-[11px] text-slate-500 mt-2 flex items-start gap-1.5 leading-relaxed">
-              <i data-lucide="shirt" class="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5"></i>
-              <span>${escapeHtml(weather.tip)}</span>
-            </p>
+
+            ${w.tip ? `<div class="text-[11px] text-sky-800/85 bg-white/75 border border-sky-100/90 rounded-xl px-3 py-1.5 leading-relaxed">💡 ${escapeHtml(w.tip)}</div>` : ''}
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+              ${day.accommodation ? `<div class="inline-flex items-center gap-1.5 min-w-0"><i data-lucide="bed-double" class="w-3.5 h-3.5 text-sky-500 shrink-0"></i><span class="break-words">${escapeHtml(day.accommodation)}</span></div>` : '<span></span>'}
+              ${w.isYuzawa ? `
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <a href="https://ishiuchi.or.jp/winter/" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-lg bg-white hover:bg-sky-50 text-sky-700 border border-sky-200/80 text-[10px] font-semibold inline-flex items-center gap-1 transition">
+                    <i data-lucide="video" class="w-3 h-3"></i><span>石打即時影像</span>
+                  </a>
+                  <a href="${FIXED_TENKI_URL}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-lg bg-white hover:bg-sky-50 text-sky-700 border border-sky-200/80 text-[10px] font-semibold inline-flex items-center gap-1 transition">
+                    <i data-lucide="cloud-sun" class="w-3 h-3"></i><span>tenki 2週雪況</span>
+                  </a>
+                </div>
+              ` : ''}
+            </div>
           </div>
 
           <!-- 時間軸行程清單 -->
           <div class="p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-sky-500"></i><span>行程明細</span>
+              </h3>
+              <button type="button" onclick="openEventModal(${dayIdx})" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-semibold inline-flex items-center gap-1 transition">
+                <i data-lucide="plus" class="w-3 h-3"></i><span>新增行程</span>
+              </button>
+            </div>
+
             ${events.length === 0 ? `
-              <div class="text-center py-6 text-xs text-slate-400">這一天還沒有行程，點右上角「新增行程」開始安排吧！</div>
-            ` : events.map((ev, evIdx) => {
-              const cat = EVENT_CATEGORIES[ev.category] || EVENT_CATEGORIES.other;
-              return `
-                <div class="group flex items-start gap-3 pb-3 border-b border-slate-100 last:border-b-0 last:pb-0">
-                  <div class="w-14 shrink-0 pt-0.5">
-                    <span class="font-mono text-xs font-bold text-sky-700">${escapeHtml(ev.time || '--:--')}</span>
-                  </div>
-                  <div class="flex-1 min-w-0">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${cat.cls}">${escapeHtml(cat.label)}</span>
-                        <h3 class="text-sm font-bold text-slate-800 break-words">${escapeHtml(ev.title)}</h3>
+              <div class="text-center py-4 text-xs text-slate-400">尚無安排，點右上角「新增行程」建立。</div>
+            ` : `
+              <div class="space-y-2.5">
+                ${events.map((ev, evIdx) => {
+                  const cat = EVENT_CATEGORIES[ev.category] || EVENT_CATEGORIES.other;
+                  return `
+                    <div class="flex gap-3 p-3 rounded-2xl border border-slate-100 bg-slate-50/40 hover:bg-sky-50/30 transition">
+                      <div class="w-12 sm:w-14 shrink-0 pt-0.5">
+                        <div class="text-xs font-mono font-bold text-sky-700">${escapeHtml(ev.time || '--:--')}</div>
+                        <span class="mt-1 inline-block px-1.5 py-0.5 rounded border text-[10px] font-semibold ${cat.cls}">${escapeHtml(cat.label)}</span>
                       </div>
-                      <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="openEventModal(${dayIdx}, ${evIdx})" class="p-1.5 rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50 transition" title="編輯">
-                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                        </button>
-                        <button type="button" onclick="deleteEvent(${dayIdx}, ${evIdx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition" title="刪除">
-                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        </button>
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-start justify-between gap-2">
+                          <h4 class="text-xs sm:text-sm font-bold text-slate-800 leading-snug break-words">${escapeHtml(ev.title)}</h4>
+                          <div class="flex items-center shrink-0">
+                            <button type="button" onclick="openEventModal(${dayIdx}, ${evIdx})" class="p-1 text-slate-300 hover:text-sky-600" title="編輯"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" onclick="deleteEvent(${dayIdx}, ${evIdx})" class="p-1 text-slate-300 hover:text-rose-500" title="刪除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                          </div>
+                        </div>
+                        ${ev.note ? `<p class="text-xs text-slate-600 mt-1.5 leading-relaxed whitespace-pre-line break-words">${escapeHtml(ev.note)}</p>` : ''}
                       </div>
                     </div>
-                    ${ev.note ? `<p class="text-xs text-slate-600 mt-1.5 leading-relaxed bg-sky-50/40 rounded-xl px-3 py-2 border border-sky-100/80 whitespace-pre-line break-words">${escapeHtml(ev.note)}</p>` : ''}
-                  </div>
-                </div>
-              `;
-            }).join('')}
+                  `;
+                }).join('')}
+              </div>
+            `}
           </div>
 
-          <!-- 今日美食推薦區塊 -->
-          <div class="bg-amber-50/35 border-t border-amber-100/90 px-4 py-3.5 sm:px-5">
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-1.5">
-                <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
-                  <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
-                </span>
-                <h3 class="text-xs sm:text-sm font-bold text-amber-900">今日美食推薦</h3>
-                <span class="text-[11px] text-amber-700/70">(${foodRecs.length})</span>
-              </div>
-              <button type="button" onclick="openFoodModal(${dayIdx})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-800 border border-amber-200/80 text-[11px] font-semibold inline-flex items-center gap-1 transition">
+          <!-- 推薦美食口袋名單 -->
+          <div class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-sky-100/70 bg-amber-50/25 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                <i data-lucide="utensils" class="w-3.5 h-3.5 text-amber-500"></i><span>周邊美食推薦</span>
+              </h3>
+              <button type="button" onclick="openFoodModal(${dayIdx})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-700 border border-amber-200/80 text-[11px] font-semibold inline-flex items-center gap-1 transition">
                 <i data-lucide="plus" class="w-3 h-3"></i><span>新增美食</span>
               </button>
             </div>
-            ${foodRecs.length === 0 ? `
-              <div class="text-xs text-amber-700/70 py-2">尚無推薦美食，點擊右上方新增口袋名單。</div>
+
+            ${foods.length === 0 ? `
+              <div class="text-center py-3 text-xs text-slate-400">尚無美食紀錄，點右上角「新增美食」。</div>
             ` : `
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                ${foodRecs.map((food, fIdx) => `
-                  <div class="bg-white rounded-xl border border-amber-100 p-3 shadow-sm flex flex-col justify-between gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${foods.map((f, fIdx) => `
+                  <div class="bg-white rounded-2xl border border-amber-100 p-3 shadow-sm flex flex-col justify-between gap-2">
                     <div>
-                      <div class="flex items-start justify-between gap-1.5">
-                        <h4 class="text-xs font-bold text-slate-800 leading-snug break-words">${escapeHtml(food.name)}</h4>
+                      <div class="flex items-start justify-between gap-2">
+                        <h4 class="text-xs sm:text-sm font-bold text-slate-800 leading-snug break-words">${escapeHtml(f.name)}</h4>
                         <div class="flex items-center shrink-0">
-                          <button type="button" onclick="openFoodModal(${dayIdx}, ${fIdx})" class="p-1 text-slate-300 hover:text-amber-600 transition" title="編輯"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                          <button type="button" onclick="deleteFood(${dayIdx}, ${fIdx})" class="p-1 text-slate-300 hover:text-rose-500 transition" title="刪除"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                          <button type="button" onclick="openFoodModal(${dayIdx}, ${fIdx})" class="p-1 text-slate-300 hover:text-amber-600" title="編輯"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                          <button type="button" onclick="deleteFood(${dayIdx}, ${fIdx})" class="p-1 text-slate-300 hover:text-rose-500" title="刪除"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
                         </div>
                       </div>
-                      <div class="flex flex-wrap items-center gap-1 mt-1.5">
-                        ${food.rating ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/70 text-[10px] font-semibold">${escapeHtml(food.rating)}</span>` : ''}
-                        ${food.hours ? `<span class="text-[10px] text-slate-500">${escapeHtml(food.hours)}</span>` : ''}
+                      <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                        ${f.rating ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/70 text-[10px] font-semibold">${escapeHtml(f.rating)}</span>` : ''}
+                        ${f.hours ? `<span class="text-[10px] text-slate-500">${escapeHtml(f.hours)}</span>` : ''}
                       </div>
-                      ${food.desc ? `<p class="text-[11px] text-slate-600 mt-1.5 leading-relaxed">${escapeHtml(food.desc)}</p>` : ''}
+                      ${f.desc ? `<p class="text-[11px] text-slate-600 mt-1.5 leading-relaxed">${escapeHtml(f.desc)}</p>` : ''}
                     </div>
-                    <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-50">
-                      ${food.mapUrl ? `<a href="${safeUrl(food.mapUrl)}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[10px] font-semibold inline-flex items-center gap-1 transition"><i data-lucide="map-pin" class="w-3 h-3"></i><span>地圖</span></a>` : ''}
-                      ${food.sourceUrl ? `<a href="${safeUrl(food.sourceUrl)}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[10px] font-semibold inline-flex items-center gap-1 transition"><i data-lucide="external-link" class="w-3 h-3"></i><span>${escapeHtml(food.sourceLabel || '來源')}</span></a>` : ''}
-                    </div>
+                    ${(f.mapUrl || f.sourceUrl) ? `
+                      <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-50">
+                        ${f.mapUrl ? `
+                          <a href="${safeUrl(f.mapUrl)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-semibold inline-flex items-center gap-1 transition">
+                            <i data-lucide="map-pin" class="w-3 h-3"></i><span>地圖</span>
+                          </a>
+                        ` : ''}
+                        ${f.sourceUrl ? `
+                          <a href="${safeUrl(f.sourceUrl)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-medium inline-flex items-center gap-1 transition">
+                            <i data-lucide="external-link" class="w-3 h-3"></i><span>${escapeHtml(f.sourceLabel || '來源')}</span>
+                          </a>
+                        ` : ''}
+                      </div>
+                    ` : ''}
                   </div>
                 `).join('')}
               </div>
             `}
           </div>
-        </section>
+        </article>
       `;
     }
 
     function renderItineraryTab() {
       const days = state.days;
       return `
-        <div class="space-y-4">
+        <div class="space-y-2.5">
           ${renderCountdownCard()}
           ${renderLiveSnowBanner()}
-
-          <!-- 檢視切換控制列 -->
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-2xl border border-sky-100 shadow-sm">
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="setItineraryViewMode('single')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${itineraryViewMode === 'single' ? 'bg-sky-500 text-white shadow-sm' : 'bg-sky-50/70 text-slate-600 hover:bg-sky-100/70 hover:text-sky-700'}">
-                單日檢視
-              </button>
-              <button type="button" onclick="setItineraryViewMode('all')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${itineraryViewMode === 'all' ? 'bg-sky-500 text-white shadow-sm' : 'bg-sky-50/70 text-slate-600 hover:bg-sky-100/70 hover:text-sky-700'}">
-                全部 10 天
-              </button>
-            </div>
-            <span class="text-[11px] text-slate-500 flex items-center gap-1">
-              <i data-lucide="plane" class="w-3.5 h-3.5 text-sky-500"></i>
-              <span>去 MM860 ／ 回 MM859</span>
-            </span>
-          </div>
 
           ${itineraryViewMode === 'single' ? `
             <!-- 單日橫向捲動膠囊 -->
